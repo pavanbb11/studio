@@ -2,7 +2,7 @@
 
 import { useState, useRef, useMemo, useEffect } from "react";
 import Image from "next/image";
-import { Camera, Leaf, LoaderCircle, Sprout, UploadCloud, Sun, Droplets, X, History, HeartPulse, ShieldCheck, Bug, Search } from "lucide-react";
+import { Camera, Leaf, LoaderCircle, Sprout, UploadCloud, Sun, Droplets, X, History, HeartPulse, ShieldCheck, Bug, Search, Wrench } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -185,20 +185,25 @@ export default function Home() {
               <><Bug className="mr-1.5" /> Needs Attention</>
             }
           </Badge>
-          <p className="text-foreground/90 mt-3">{diagnosis.diagnosis}</p>
+          <p className="text-foreground/90 mt-3 font-semibold text-lg">{diagnosis.disease}</p>
         </div>
 
         {!diagnosis.isHealthy && (
-            <div>
-            <h3 className="font-headline text-xl font-semibold text-primary/90 flex items-center mb-3">
-                <Sprout className="mr-2 h-5 w-5" />
-                Remedy & Cause
-            </h3>
-            <div className="space-y-3 text-sm">
-                <p><span className="font-semibold text-foreground/80">Suggested Remedy:</span> {diagnosis.remedy}</p>
-                <p><span className="font-semibold text-foreground/80">Potential Cause:</span> {diagnosis.cause}</p>
-            </div>
-            </div>
+            <>
+              <div>
+                <h4 className="font-headline text-lg font-semibold text-primary/80 flex items-center mb-2">
+                    Explanation
+                </h4>
+                <p className="text-foreground/90">{diagnosis.explanation}</p>
+              </div>
+              <div>
+                <h4 className="font-headline text-lg font-semibold text-primary/80 flex items-center mb-2">
+                    <Wrench className="mr-2 h-4 w-4" />
+                    Solution
+                </h4>
+                <p className="text-foreground/90">{diagnosis.solution}</p>
+              </div>
+            </>
         )}
       </div>
     )

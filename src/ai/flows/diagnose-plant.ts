@@ -24,9 +24,9 @@ export type DiagnosePlantInput = z.infer<typeof DiagnosePlantInputSchema>;
 
 const DiagnosePlantOutputSchema = z.object({
   isHealthy: z.boolean().describe('Whether the plant appears to be healthy or not.'),
-  diagnosis: z.string().describe('The diagnosis of the plant\'s health. Provide potential diseases, pests, or other issues.'),
-  remedy: z.string().describe('Suggested remedies or treatments for any diagnosed issues.'),
-  cause: z.string().describe('The likely cause of the disease or issue (e.g., environmental factors, pests, fungal infection).'),
+  disease: z.string().describe('The name of the disease or issue, if any. If healthy, state "No disease detected."'),
+  explanation: z.string().describe('A detailed explanation of the disease, its symptoms, and impact on the plant.'),
+  solution: z.string().describe('A detailed, step-by-step solution or treatment plan for the diagnosed disease.'),
 });
 export type DiagnosePlantOutput = z.infer<typeof DiagnosePlantOutputSchema>;
 
@@ -40,15 +40,13 @@ const diagnosePlantPrompt = ai.definePrompt({
   name: 'diagnosePlantPrompt',
   input: {schema: DiagnosePlantInputSchema},
   output: {schema: DiagnosePlantOutputSchema},
-  prompt: `You are an expert botanist and plant pathologist, acting as a "Crop Health API".
+  prompt: `You are an expert plant pathologist. Analyze the provided image of a {{commonName}} ({{scientificName}}) and determine its health status.
 
-  Analyze the provided image of a {{commonName}} ({{scientificName}}) and determine its health status. 
-  
-  Based on the image, please provide the following:
-  1.  isHealthy: A boolean indicating if the plant appears healthy.
-  2.  diagnosis: If the plant is not healthy, identify potential diseases, pests, or nutrient deficiencies. If it is healthy, state that.
-  3.  remedy: If the plant is unhealthy, suggest specific remedies, treatments, or care adjustments. If the plant is healthy, state that no remedy is needed.
-  4.  cause: If the plant is unhealthy, explain the likely cause of any diagnosed issue (e.g., overwatering, lack of sunlight, fungal infection). If the plant is healthy, state that there is no cause for concern.
+  Based on the image, provide the following:
+  1. isHealthy: A boolean indicating if the plant is healthy.
+  2. disease: If the plant is unhealthy, provide the specific name of the disease, pest, or deficiency. If it is healthy, state "No disease detected."
+  3. explanation: If a disease is found, provide a detailed explanation of what it is, its common symptoms, and how it affects the plant. If healthy, state that the plant shows no signs of distress.
+  4. solution: If a disease is found, provide a clear, step-by-step solution and treatment plan. If healthy, state that no treatment is necessary.
 
   Image: {{media url=photoDataUri}}
 
