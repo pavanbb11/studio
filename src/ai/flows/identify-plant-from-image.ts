@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview Identifies a plant from an image.
  *
