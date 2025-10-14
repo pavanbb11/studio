@@ -1,14 +1,18 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { type IdentifyPlantFromImageOutput } from "@/ai/flows/identify-plant-from-image";
 import { type DiagnosePlantOutput } from "@/ai/flows/diagnose-plant";
 
-export type HistoryItem = IdentifyPlantFromImageOutput & {
+export type HistoryItem = {
   id: string;
   imageUrl: string;
+  commonName: string;
+  scientificName: string;
+  description: string;
+  careInstructions: string;
   diagnosis: DiagnosePlantOutput;
 };
+
 
 const HISTORY_STORAGE_KEY = "plantdoc-history";
 

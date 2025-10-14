@@ -14,9 +14,10 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { identifyPlantAction, diagnosePlantAction } from "@/app/actions";
+import { identifyPlantAction, diagnosePlantAction, fetchDetailsAction } from "@/app/actions";
 import { CameraCapture } from "@/components/camera-capture";
 import { type IdentifyPlantFromImageOutput } from "@/ai/flows/identify-plant-from-image";
+import { type FetchDetailedPlantInformationOutput } from "@/ai/flows/fetch-detailed-plant-information";
 import { type DiagnosePlantOutput } from "@/ai/flows/diagnose-plant";
 import { cn } from "@/lib/utils";
 import { useHistory } from "@/hooks/use-history";
@@ -26,9 +27,11 @@ import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { Separator } from "@/components/ui/separator";
 
+type PlantData = IdentifyPlantFromImageOutput & FetchDetailedPlantInformationOutput;
+
 export default function Home() {
-  const [status, setStatus] = useState<"initial" | "identifying" | "diagnosing" | "success" | "error">("initial");
-  const [plantData, setPlantData] = useState<IdentifyPlantFromImageOutput | null>(null);
+  const [status, setStatus] = useState<"initial" | "identifying" | "fetching" | "diagnosing" | "success" | "error">("initial");
+  const [plantData, setPlantData] = useState<Partial<PlantData> | null>(null);
   const [diagnosis, setDiagnosis] = useState<DiagnosePlantOutput | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -48,9 +51,12 @@ export default function Home() {
   }, [user, isLoaded, router]);
 
   useEffect(() => {
-    if (status === 'success' && plantData && imagePreview && diagnosis) {
+    if (status === 'success' && plantData?.commonName && plantData.scientificName && imagePreview && diagnosis) {
       addHistoryItem({
-        ...plantData,
+        commonName: plantData.commonName,
+        scientificName: plantData.scientificName,
+        description: plantData.description || "",
+        careInstructions: plantData.careInstructions || "",
         diagnosis,
         id: new Date().toISOString(),
         imageUrl: imagePreview,
@@ -103,37 +109,40 @@ export default function Home() {
     setPlantData(null);
     setDiagnosis(null);
     
+    // Step 1: Identify the plant
     const identificationResult = await identifyPlantAction(dataUri);
-    
-    if (identificationResult.success) {
-      setPlantData(identificationResult.data);
-      setStatus("diagnosing");
-      
-      const diagnosisResult = await diagnosePlantAction({
-        photoDataUri: dataUri,
-        commonName: identificationResult.data.commonName,
-        scientificName: identificationResult.data.scientificName,
-      });
-
-      if (diagnosisResult.success) {
-        setDiagnosis(diagnosisResult.data);
-        setStatus("success");
-      } else {
-        setStatus("error");
-        toast({
-          variant: "destructive",
-          title: "Diagnosis Failed",
-          description: diagnosisResult.error,
-        });
-      }
-    } else {
+    if (!identificationResult.success) {
       setStatus("error");
-      toast({
-        variant: "destructive",
-        title: "Identification Failed",
-        description: identificationResult.error,
-      });
+      toast({ variant: "destructive", title: "Identification Failed", description: identificationResult.error });
+      return;
     }
+    setPlantData(identificationResult.data);
+
+    // Step 2: Fetch detailed information
+    setStatus("fetching");
+    const detailsResult = await fetchDetailsAction({ plantName: identificationResult.data.commonName });
+    if (!detailsResult.success) {
+      // Continue even if details fail, we can still diagnose
+      toast({ variant: "destructive", title: "Could Not Fetch Details", description: detailsResult.error });
+    } else {
+      setPlantData(prev => ({...prev, ...detailsResult.data}));
+    }
+
+    // Step 3: Diagnose the plant
+    setStatus("diagnosing");
+    const diagnosisResult = await diagnosePlantAction({
+      photoDataUri: dataUri,
+      commonName: identificationResult.data.commonName,
+      scientificName: identificationResult.data.scientificName,
+    });
+    if (!diagnosisResult.success) {
+      setStatus("error");
+      toast({ variant: "destructive", title: "Diagnosis Failed", description: diagnosisResult.error });
+      return;
+    }
+    setDiagnosis(diagnosisResult.data);
+    
+    setStatus("success");
   };
 
 
@@ -242,9 +251,11 @@ export default function Home() {
 
     switch (status) {
       case "identifying":
-        return <LoadingState title="Identifying your plant..." description="Analyzing the image, please wait." />;
+        return <LoadingState title="Identifying plant..." description="Step 1 of 3: Analyzing the image." />;
+      case "fetching":
+        return <LoadingState title="Gathering details..." description="Step 2 of 3: Compiling plant information." />;
       case "diagnosing":
-        return <LoadingState title="Diagnosing plant health..." description="Checking for diseases and pests." />;
+        return <LoadingState title="Assessing health..." description="Step 3 of 3: Checking for diseases." />;
       case "success":
         if (!plantData || !diagnosis) return null;
         return (
@@ -252,7 +263,7 @@ export default function Home() {
              <Card className="overflow-hidden shadow-2xl border-2 border-primary/10">
               <div className="grid md:grid-cols-5">
                 <div className="md:col-span-2 relative aspect-square">
-                  <Image src={imagePreview!} alt={plantData.commonName} fill className="object-cover" />
+                  <Image src={imagePreview!} alt={plantData.commonName || 'plant'} fill className="object-cover" />
                 </div>
                 <div className="md:col-span-3 flex flex-col">
                   <div className="flex-grow p-6 lg:p-8 space-y-6">
@@ -264,14 +275,16 @@ export default function Home() {
                     <Separator />
 
                     <CardContent className="p-0 space-y-6">
-                      <div>
-                        <h3 className="font-headline text-xl font-semibold text-primary/90 mb-3">About the Plant</h3>
-                        <p className="text-foreground/90 leading-relaxed text-base">{plantData.description}</p>
-                      </div>
-
-                      <Separator />
+                      {plantData.description && (
+                        <div>
+                          <h3 className="font-headline text-xl font-semibold text-primary/90 mb-3">About the Plant</h3>
+                          <p className="text-foreground/90 leading-relaxed text-base">{plantData.description}</p>
+                        </div>
+                      )}
                       
-                      <CareGuide instructions={plantData.careInstructions} />
+                      {plantData.careInstructions && <Separator />}
+                      
+                      {plantData.careInstructions && <CareGuide instructions={plantData.careInstructions} />}
                       
                       <Separator />
 

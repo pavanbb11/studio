@@ -1,7 +1,7 @@
-
 'use server';
 
 import { identifyPlantFromImage, type IdentifyPlantFromImageOutput } from '@/ai/flows/identify-plant-from-image';
+import { fetchDetailedPlantInformation, type FetchDetailedPlantInformationInput, type FetchDetailedPlantInformationOutput } from '@/ai/flows/fetch-detailed-plant-information';
 import { diagnosePlant, type DiagnosePlantInput, type DiagnosePlantOutput } from '@/ai/flows/diagnose-plant';
 
 export async function identifyPlantAction(
@@ -13,17 +13,30 @@ export async function identifyPlantAction(
 
   try {
     const result = await identifyPlantFromImage({ photoDataUri });
+    if (!result.isPlant) {
+      return { success: false, error: 'The uploaded image does not appear to be a plant.' };
+    }
     return { success: true, data: result };
   } catch (e) {
-    console.error('API Error:', e);
-    // Provide a more user-friendly error message
-    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
-    return { 
-      success: false, 
-      error: `Failed to identify the plant. ${errorMessage}`
-    };
+    console.error('Identification Error:', e);
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during identification.';
+    return { success: false, error: errorMessage };
   }
 }
+
+export async function fetchDetailsAction(
+  input: FetchDetailedPlantInformationInput
+): Promise<{ success: true; data: FetchDetailedPlantInformationOutput } | { success: false; error: string }> {
+  try {
+    const result = await fetchDetailedPlantInformation(input);
+    return { success: true, data: result };
+  } catch (e) {
+    console.error('Fetch Details Error:', e);
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred while fetching details.';
+    return { success: false, error: errorMessage };
+  }
+}
+
 
 export async function diagnosePlantAction(
   input: DiagnosePlantInput
@@ -36,8 +49,8 @@ export async function diagnosePlantAction(
     const result = await diagnosePlant(input);
     return { success: true, data: result };
   } catch (e) {
-    console.error('AI Error:', e);
-    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+    console.error('Diagnosis Error:', e);
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during diagnosis.';
     return {
       success: false,
       error: `Failed to diagnose the plant. ${errorMessage}`,
