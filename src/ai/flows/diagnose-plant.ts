@@ -26,6 +26,7 @@ const DiagnosePlantOutputSchema = z.object({
   isHealthy: z.boolean().describe('Whether the plant appears to be healthy or not.'),
   diagnosis: z.string().describe('The diagnosis of the plant\'s health. Provide potential diseases, pests, or other issues.'),
   remedy: z.string().describe('Suggested remedies or treatments for any diagnosed issues.'),
+  cause: z.string().describe('The likely cause of the disease or issue (e.g., environmental factors, pests, fungal infection).'),
 });
 export type DiagnosePlantOutput = z.infer<typeof DiagnosePlantOutputSchema>;
 
@@ -47,6 +48,7 @@ const diagnosePlantPrompt = ai.definePrompt({
   1.  isHealthy: A boolean indicating if the plant appears healthy.
   2.  diagnosis: If the plant is not healthy, identify potential diseases, pests, or nutrient deficiencies. If it is healthy, state that.
   3.  remedy: Suggest specific remedies, treatments, or care adjustments to help the plant recover or stay healthy.
+  4.  cause: Explain the likely cause of any diagnosed issue (e.g., overwatering, lack of sunlight, fungal infection).
 
   Image: {{media url=photoDataUri}}
 

@@ -2,10 +2,12 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { type IdentifyPlantFromImageOutput } from "@/ai/flows/identify-plant-from-image";
+import { type DiagnosePlantOutput } from "@/ai/flows/diagnose-plant";
 
 export type HistoryItem = IdentifyPlantFromImageOutput & {
   id: string;
   imageUrl: string;
+  diagnosis: DiagnosePlantOutput;
 };
 
 const HISTORY_STORAGE_KEY = "plantdoc-history";

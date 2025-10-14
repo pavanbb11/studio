@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { History, Trash2, Wind, X } from "lucide-react";
+import { History, Trash2, Wind, X, ShieldCheck, Bug } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,16 +13,25 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button";
 import { useHistory } from "@/hooks/use-history";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 export function HistorySidebar() {
   const { history, clearHistory } = useHistory();
-  const { isMobile, open, openMobile, setOpen, setOpenMobile } = useSidebar();
+  const { open, setOpen, isMobile, openMobile, setOpenMobile } = useSidebar();
+
+  const handleClose = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    } else {
+      setOpen(false);
+    }
+  }
 
   const sidebarContent = (
     <>
@@ -30,7 +39,7 @@ export function HistorySidebar() {
           <ScrollArea className="h-full">
             <div className="grid gap-4 p-4">
               {history.map((item) => (
-                <div key={item.id} className="flex items-center gap-4 cursor-pointer hover:bg-muted/50 p-2 rounded-md" onClick={() => setOpenMobile(false)}>
+                <div key={item.id} className="flex items-start gap-4 cursor-pointer hover:bg-muted/50 p-2 rounded-md" onClick={handleClose}>
                   <div className="relative h-16 w-16 rounded-md overflow-hidden flex-shrink-0">
                     <Image
                       src={item.imageUrl}
@@ -44,6 +53,14 @@ export function HistorySidebar() {
                     <p className="text-sm text-muted-foreground italic truncate">
                       {item.scientificName}
                     </p>
+                    {item.diagnosis && (
+                      <Badge variant={item.diagnosis.isHealthy ? 'secondary' : 'destructive'} className="mt-1 text-xs">
+                         {item.diagnosis.isHealthy ? 
+                          <><ShieldCheck className="mr-1 h-3 w-3" /> Healthy</> : 
+                          <><Bug className="mr-1 h-3 w-3" /> Needs Attention</>
+                        }
+                      </Badge>
+                    )}
                   </div>
                 </div>
               ))}
@@ -82,7 +99,7 @@ export function HistorySidebar() {
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction onClick={() => {
                 clearHistory();
-                setOpenMobile(false);
+                handleClose();
               }}>Continue</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

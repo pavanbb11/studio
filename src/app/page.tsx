@@ -24,12 +24,12 @@ import { Badge } from "@/components/ui/badge";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
+import { Separator } from "@/components/ui/separator";
 
 export default function Home() {
-  const [status, setStatus] = useState<"initial" | "loading" | "success" | "error">("initial");
+  const [status, setStatus] = useState<"initial" | "identifying" | "diagnosing" | "success" | "error">("initial");
   const [plantData, setPlantData] = useState<IdentifyPlantFromImageOutput | null>(null);
   const [diagnosis, setDiagnosis] = useState<DiagnosePlantOutput | null>(null);
-  const [isDiagnosing, setIsDiagnosing] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -48,14 +48,15 @@ export default function Home() {
   }, [user, isLoaded, router]);
 
   useEffect(() => {
-    if (status === 'success' && plantData && imagePreview) {
+    if (status === 'success' && plantData && imagePreview && diagnosis) {
       addHistoryItem({
         ...plantData,
+        diagnosis,
         id: new Date().toISOString(),
         imageUrl: imagePreview,
       });
     }
-  }, [status, plantData, imagePreview, addHistoryItem]);
+  }, [status, plantData, imagePreview, diagnosis, addHistoryItem]);
 
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -98,54 +99,49 @@ export default function Home() {
   };
 
   const handleSubmit = async (dataUri: string) => {
-    setStatus("loading");
+    setStatus("identifying");
+    setPlantData(null);
     setDiagnosis(null);
-    setIsDiagnosing(false);
-    const result = await identifyPlantAction(dataUri);
-    if (result.success) {
-      setPlantData(result.data);
-      setStatus("success");
+    
+    const identificationResult = await identifyPlantAction(dataUri);
+    
+    if (identificationResult.success) {
+      setPlantData(identificationResult.data);
+      setStatus("diagnosing");
+      
+      const diagnosisResult = await diagnosePlantAction({
+        photoDataUri: dataUri,
+        commonName: identificationResult.data.commonName,
+        scientificName: identificationResult.data.scientificName,
+      });
+
+      if (diagnosisResult.success) {
+        setDiagnosis(diagnosisResult.data);
+        setStatus("success");
+      } else {
+        setStatus("error");
+        toast({
+          variant: "destructive",
+          title: "Diagnosis Failed",
+          description: diagnosisResult.error,
+        });
+      }
     } else {
       setStatus("error");
       toast({
         variant: "destructive",
         title: "Identification Failed",
-        description: result.error,
+        description: identificationResult.error,
       });
-      // Reset to initial state after error
-      setTimeout(() => {
-        handleReset();
-      }, 3000);
     }
   };
 
-  const handleDiagnose = async () => {
-    if (!imagePreview || !plantData) return;
-    setIsDiagnosing(true);
-    setDiagnosis(null);
-    const result = await diagnosePlantAction({
-      photoDataUri: imagePreview,
-      commonName: plantData.commonName,
-      scientificName: plantData.scientificName,
-    });
-    if (result.success) {
-      setDiagnosis(result.data);
-    } else {
-      toast({
-        variant: "destructive",
-        title: "Diagnosis Failed",
-        description: result.error,
-      });
-    }
-    setIsDiagnosing(false);
-  };
 
   const handleReset = () => {
     setStatus("initial");
     setPlantData(null);
     setImagePreview(null);
     setDiagnosis(null);
-    setIsDiagnosing(false);
   };
   
   const CareGuide = ({ instructions }: { instructions: string }) => {
@@ -177,20 +173,30 @@ export default function Home() {
   
   const DiagnosisResult = ({ diagnosis }: { diagnosis: DiagnosePlantOutput }) => {
     return (
-      <div className="space-y-4 mt-6 p-4 bg-muted/80 rounded-lg border">
-        <h3 className="font-headline text-xl font-semibold text-primary/90 flex items-center">
-          <HeartPulse className="mr-2 h-5 w-5" />
-          Health Diagnosis
-        </h3>
-        <Badge variant={diagnosis.isHealthy ? "secondary" : "destructive"} className="text-sm">
-          {diagnosis.isHealthy ? 
-            <><ShieldCheck className="mr-1.5" /> Healthy</> : 
-            <><Bug className="mr-1.5" /> Needs Attention</>
-          }
-        </Badge>
-        <div className="space-y-3 text-sm">
-          <p><span className="font-semibold text-foreground/80">Diagnosis:</span> {diagnosis.diagnosis}</p>
-          <p><span className="font-semibold text-foreground/80">Suggested Remedy:</span> {diagnosis.remedy}</p>
+      <div className="space-y-6">
+        <div>
+          <h3 className="font-headline text-xl font-semibold text-primary/90 flex items-center mb-3">
+            <HeartPulse className="mr-2 h-5 w-5" />
+            Health Diagnosis
+          </h3>
+          <Badge variant={diagnosis.isHealthy ? "secondary" : "destructive"} className="text-sm">
+            {diagnosis.isHealthy ? 
+              <><ShieldCheck className="mr-1.5" /> Healthy</> : 
+              <><Bug className="mr-1.5" /> Needs Attention</>
+            }
+          </Badge>
+          <p className="text-foreground/90 mt-3">{diagnosis.diagnosis}</p>
+        </div>
+
+        <div>
+          <h3 className="font-headline text-xl font-semibold text-primary/90 flex items-center mb-3">
+            <Sprout className="mr-2 h-5 w-5" />
+            Remedy & Cause
+          </h3>
+           <div className="space-y-3 text-sm">
+            <p><span className="font-semibold text-foreground/80">Suggested Remedy:</span> {diagnosis.remedy}</p>
+            <p><span className="font-semibold text-foreground/80">Potential Cause:</span> {diagnosis.cause}</p>
+          </div>
         </div>
       </div>
     )
@@ -206,30 +212,34 @@ export default function Home() {
       )
     }
 
-    switch (status) {
-      case "loading":
-        return (
-          <div className="w-full max-w-sm text-center">
-            <Card className="overflow-hidden shadow-2xl">
-              <CardContent className="p-0">
-                <div className="aspect-square w-full bg-muted flex items-center justify-center">
-                  {imagePreview ? (
-                    <Image src={imagePreview} alt="Plant preview" width={400} height={400} className="w-full h-full object-cover" />
-                  ) : (
-                    <Skeleton className="h-full w-full" />
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-            <div className="mt-8 flex flex-col items-center text-center">
-                <LoaderCircle className="animate-spin h-10 w-10 text-primary mb-4" />
-                <p className="font-headline text-2xl text-primary">Identifying your plant...</p>
-                <p className="text-muted-foreground">Analyzing the image, please wait.</p>
+    const LoadingState = ({ title, description }: { title: string; description: string }) => (
+      <div className="w-full max-w-sm text-center">
+        <Card className="overflow-hidden shadow-2xl">
+          <CardContent className="p-0">
+            <div className="aspect-square w-full bg-muted flex items-center justify-center">
+              {imagePreview ? (
+                <Image src={imagePreview} alt="Plant preview" width={400} height={400} className="w-full h-full object-cover" />
+              ) : (
+                <Skeleton className="h-full w-full" />
+              )}
             </div>
-          </div>
-        );
+          </CardContent>
+        </Card>
+        <div className="mt-8 flex flex-col items-center text-center">
+          <LoaderCircle className="animate-spin h-10 w-10 text-primary mb-4" />
+          <p className="font-headline text-2xl text-primary">{title}</p>
+          <p className="text-muted-foreground">{description}</p>
+        </div>
+      </div>
+    );
+
+    switch (status) {
+      case "identifying":
+        return <LoadingState title="Identifying your plant..." description="Analyzing the image, please wait." />;
+      case "diagnosing":
+        return <LoadingState title="Diagnosing plant health..." description="Checking for diseases and pests." />;
       case "success":
-        if (!plantData) return null;
+        if (!plantData || !diagnosis) return null;
         return (
           <div className="w-full max-w-5xl animate-in fade-in-50 duration-700">
              <Card className="overflow-hidden shadow-2xl border-2 border-primary/10">
@@ -243,26 +253,26 @@ export default function Home() {
                       <CardTitle className="font-headline text-4xl lg:text-5xl text-primary">{plantData.commonName}</CardTitle>
                       <CardDescription className="text-lg italic text-muted-foreground pt-1">{plantData.scientificName}</CardDescription>
                     </CardHeader>
+
+                    <Separator />
+
                     <CardContent className="p-0 space-y-6">
-                      <p className="text-foreground/90 leading-relaxed text-base">{plantData.description}</p>
+                      <div>
+                        <h3 className="font-headline text-xl font-semibold text-primary/90 mb-3">About the Plant</h3>
+                        <p className="text-foreground/90 leading-relaxed text-base">{plantData.description}</p>
+                      </div>
+
+                      <Separator />
+                      
                       <CareGuide instructions={plantData.careInstructions} />
-                      {diagnosis && <DiagnosisResult diagnosis={diagnosis} />}
+                      
+                      <Separator />
+
+                      <DiagnosisResult diagnosis={diagnosis} />
                     </CardContent>
                   </div>
                   <div className="p-6 lg:p-8 bg-muted/50 border-t flex flex-col sm:flex-row gap-4">
-                    {!diagnosis && !isDiagnosing && (
-                      <Button onClick={handleDiagnose} size="lg" className="flex-1">
-                        <HeartPulse className="mr-2 h-5 w-5" />
-                        Diagnose Plant Health
-                      </Button>
-                    )}
-                    {isDiagnosing && (
-                      <Button size="lg" disabled className="flex-1">
-                        <LoaderCircle className="animate-spin h-5 w-5 mr-2" />
-                        Diagnosing...
-                      </Button>
-                    )}
-                     <Button onClick={handleReset} variant="outline" size="lg" className="flex-1">
+                    <Button onClick={handleReset} variant="outline" size="lg" className="flex-1">
                       <Search className="mr-2 h-5 w-5"/> Identify Another
                     </Button>
                   </div>
