@@ -6,12 +6,12 @@ import { cn } from "@/lib/utils"
 import { useSidebar } from "@/components/ui/sidebar"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { Sheet, SheetContent } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 
 const Sidebar = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"aside">
->(({ className, ...props }, ref) => {
+>(({ className, children, ...props }, ref) => {
   const { isMobile, openMobile, setOpenMobile } = useSidebar()
 
   if (isMobile) {
@@ -28,7 +28,9 @@ const Sidebar = React.forwardRef<
               className
             )}
             {...props}
-          />
+          >
+            {children}
+          </aside>
         </SheetContent>
       </Sheet>
     )
@@ -43,7 +45,9 @@ const Sidebar = React.forwardRef<
         className
       )}
       {...props}
-    />
+    >
+      {children}
+    </aside>
   )
 })
 Sidebar.displayName = "Sidebar"
@@ -61,18 +65,24 @@ const SidebarHeader = React.forwardRef<
 SidebarHeader.displayName = "SidebarHeader"
 
 const SidebarTitle = React.forwardRef<
-  HTMLHeadingElement,
-  React.HTMLAttributes<HTMLHeadingElement>
->(({ className, ...props }, ref) => (
-  <h2
-    ref={ref}
-    className={cn(
-      "flex items-center text-lg font-semibold",
-      className
-    )}
-    {...props}
-  />
-))
+  React.ElementRef<typeof SheetTitle>,
+  React.ComponentProps<typeof SheetTitle>
+>(({ className, ...props }, ref) => {
+  const { isMobile } = useSidebar();
+  if (isMobile) {
+    return <SheetTitle ref={ref} className={className} {...props} />
+  }
+  return (
+    <h2
+      ref={ref as any}
+      className={cn(
+        "flex items-center text-lg font-semibold",
+        className
+      )}
+      {...props}
+    />
+  )
+});
 SidebarTitle.displayName = "SidebarTitle"
 
 const SidebarDescription = React.forwardRef<
