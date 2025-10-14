@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -5,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { useSidebar } from "@/components/ui/sidebar"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { SheetContent } from "@/components/ui/sheet"
+import { Sheet, SheetContent } from "@/components/ui/sheet"
 
 const Sidebar = React.forwardRef<
   HTMLDivElement,
@@ -15,21 +16,21 @@ const Sidebar = React.forwardRef<
 
   if (isMobile) {
     return (
-      <SheetContent
-        side="right"
-        className="flex w-full max-w-sm flex-col p-0"
-        open={openMobile}
-        onOpenChange={setOpenMobile}
-      >
-        <aside
-          ref={ref}
-          className={cn(
-            "flex h-full flex-col bg-card text-card-foreground",
-            className
-          )}
-          {...props}
-        />
-      </SheetContent>
+      <Sheet open={openMobile} onOpenChange={setOpenMobile}>
+        <SheetContent
+          side="right"
+          className="flex w-full max-w-sm flex-col p-0"
+        >
+          <aside
+            ref={ref}
+            className={cn(
+              "flex h-full flex-col bg-card text-card-foreground",
+              className
+            )}
+            {...props}
+          />
+        </SheetContent>
+      </Sheet>
     )
   }
 
