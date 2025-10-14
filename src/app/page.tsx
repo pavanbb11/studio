@@ -276,12 +276,6 @@ export default function Home() {
       default:
         return (
           <div className="flex flex-col items-center text-center max-w-2xl animate-in fade-in-0 duration-500">
-            <Badge variant="secondary" className="py-1 px-4 rounded-full font-medium">
-              Powered by AI
-            </Badge>
-            <h1 className="font-headline mt-4 text-5xl sm:text-6xl md:text-7xl font-bold text-primary tracking-tight">
-              Instant Plant ID
-            </h1>
             <p className="mt-4 text-lg text-foreground/80 max-w-xl">
               Welcome, {user?.name}! Unsure about a plant? Let PlantDoc identify it for you. Snap a photo to learn its name, species, and care needs in seconds.
             </p>
