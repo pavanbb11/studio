@@ -2,7 +2,7 @@
 
 import { useState, useRef, useMemo, useEffect } from "react";
 import Image from "next/image";
-import { Camera, Leaf, LoaderCircle, Sprout, UploadCloud, Sun, Droplets, X, History, HeartPulse, ShieldCheck, Bug } from "lucide-react";
+import { Camera, Leaf, LoaderCircle, Sprout, UploadCloud, Sun, Droplets, X, History, HeartPulse, ShieldCheck, Bug, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -106,7 +106,7 @@ export default function Home() {
       // Reset to initial state after error
       setTimeout(() => {
         handleReset();
-      }, 2000);
+      }, 3000);
     }
   };
 
@@ -153,7 +153,7 @@ export default function Home() {
     
     return (
       <div className="space-y-4">
-        <h3 className="font-headline text-xl font-semibold text-primary">Care Guide</h3>
+        <h3 className="font-headline text-xl font-semibold text-primary/90">Care Guide</h3>
         <ul className="space-y-3">
           {careItems.map((item, index) => (
             <li key={index} className="flex items-start gap-3">
@@ -168,25 +168,20 @@ export default function Home() {
   
   const DiagnosisResult = ({ diagnosis }: { diagnosis: DiagnosePlantOutput }) => {
     return (
-      <div className="space-y-4 mt-6 p-4 bg-secondary/50 rounded-lg">
-        <h3 className="font-headline text-xl font-semibold text-primary flex items-center">
+      <div className="space-y-4 mt-6 p-4 bg-muted/80 rounded-lg border">
+        <h3 className="font-headline text-xl font-semibold text-primary/90 flex items-center">
           <HeartPulse className="mr-2 h-5 w-5" />
           Health Diagnosis
         </h3>
-        {diagnosis.isHealthy ? (
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-green-600" />
-            <p className="font-semibold text-green-700">This plant appears to be healthy!</p>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <Bug className="h-5 w-5 text-destructive" />
-            <p className="font-semibold text-destructive">This plant may have some issues.</p>
-          </div>
-        )}
-        <div className="space-y-2">
-          <p><span className="font-semibold">Diagnosis:</span> {diagnosis.diagnosis}</p>
-          <p><span className="font-semibold">Suggested Remedy:</span> {diagnosis.remedy}</p>
+        <Badge variant={diagnosis.isHealthy ? "secondary" : "destructive"} className="text-sm">
+          {diagnosis.isHealthy ? 
+            <><ShieldCheck className="mr-1.5" /> Healthy</> : 
+            <><Bug className="mr-1.5" /> Needs Attention</>
+          }
+        </Badge>
+        <div className="space-y-3 text-sm">
+          <p><span className="font-semibold text-foreground/80">Diagnosis:</span> {diagnosis.diagnosis}</p>
+          <p><span className="font-semibold text-foreground/80">Suggested Remedy:</span> {diagnosis.remedy}</p>
         </div>
       </div>
     )
@@ -196,8 +191,8 @@ export default function Home() {
     switch (status) {
       case "loading":
         return (
-          <div className="w-full max-w-sm">
-            <Card className="overflow-hidden">
+          <div className="w-full max-w-sm text-center">
+            <Card className="overflow-hidden shadow-2xl">
               <CardContent className="p-0">
                 <div className="aspect-square w-full bg-muted flex items-center justify-center">
                   {imagePreview ? (
@@ -208,101 +203,89 @@ export default function Home() {
                 </div>
               </CardContent>
             </Card>
-            <div className="mt-6 flex flex-col items-center text-center">
-                <LoaderCircle className="animate-spin h-8 w-8 text-primary mb-4" />
-                <p className="font-headline text-xl text-primary">Identifying your plant...</p>
-                <p className="text-muted-foreground">Please wait a moment.</p>
+            <div className="mt-8 flex flex-col items-center text-center">
+                <LoaderCircle className="animate-spin h-10 w-10 text-primary mb-4" />
+                <p className="font-headline text-2xl text-primary">Identifying your plant...</p>
+                <p className="text-muted-foreground">Analyzing the image, please wait.</p>
             </div>
           </div>
         );
       case "success":
         if (!plantData) return null;
         return (
-          <div className="w-full max-w-4xl">
-             <Card className="overflow-hidden shadow-lg animate-in fade-in-50 duration-500">
-              <div className="grid md:grid-cols-2">
-                <div className="relative aspect-square">
+          <div className="w-full max-w-5xl animate-in fade-in-50 duration-700">
+             <Card className="overflow-hidden shadow-2xl border-2 border-primary/10">
+              <div className="grid md:grid-cols-5">
+                <div className="md:col-span-2 relative aspect-square">
                   <Image src={imagePreview!} alt={plantData.commonName} fill className="object-cover" />
-                  {diagnosis && (
-                    <Badge variant={diagnosis.isHealthy ? "default" : "destructive"} className="absolute top-4 right-4 text-sm">
-                      {diagnosis.isHealthy ? 
-                        <><ShieldCheck className="mr-1.5" /> Healthy</> : 
-                        <><Bug className="mr-1.5" /> Needs Attention</>
-                      }
-                    </Badge>
-                  )}
                 </div>
-                <div className="flex flex-col p-6 lg:p-8">
-                  <CardHeader className="p-0">
-                    <CardTitle className="font-headline text-3xl lg:text-4xl text-primary">{plantData.commonName}</CardTitle>
-                    <CardDescription className="text-lg italic text-muted-foreground pt-1">{plantData.scientificName}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex-grow p-0 mt-6 space-y-6">
-                    <p className="text-foreground/90 leading-relaxed">{plantData.description}</p>
-                    <CareGuide instructions={plantData.careInstructions} />
+                <div className="md:col-span-3 flex flex-col">
+                  <div className="flex-grow p-6 lg:p-8 space-y-6">
+                    <CardHeader className="p-0">
+                      <CardTitle className="font-headline text-4xl lg:text-5xl text-primary">{plantData.commonName}</CardTitle>
+                      <CardDescription className="text-lg italic text-muted-foreground pt-1">{plantData.scientificName}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-0 space-y-6">
+                      <p className="text-foreground/90 leading-relaxed text-base">{plantData.description}</p>
+                      <CareGuide instructions={plantData.careInstructions} />
+                      {diagnosis && <DiagnosisResult diagnosis={diagnosis} />}
+                    </CardContent>
+                  </div>
+                  <div className="p-6 lg:p-8 bg-muted/50 border-t flex flex-col sm:flex-row gap-4">
                     {!diagnosis && !isDiagnosing && (
-                      <Button onClick={handleDiagnose} className="mt-4">
-                        <HeartPulse className="mr-2 h-4 w-4" />
+                      <Button onClick={handleDiagnose} size="lg" className="flex-1">
+                        <HeartPulse className="mr-2 h-5 w-5" />
                         Diagnose Plant Health
                       </Button>
                     )}
                     {isDiagnosing && (
-                      <div className="flex items-center gap-2 mt-4 text-primary">
-                        <LoaderCircle className="animate-spin h-5 w-5" />
-                        <p>Diagnosing...</p>
-                      </div>
+                      <Button size="lg" disabled className="flex-1">
+                        <LoaderCircle className="animate-spin h-5 w-5 mr-2" />
+                        Diagnosing...
+                      </Button>
                     )}
-                    {diagnosis && <DiagnosisResult diagnosis={diagnosis} />}
-                  </CardContent>
+                     <Button onClick={handleReset} variant="outline" size="lg" className="flex-1">
+                      <Search className="mr-2 h-5 w-5"/> Identify Another
+                    </Button>
+                  </div>
                 </div>
               </div>
             </Card>
-             <div className="mt-8 text-center">
-              <Button onClick={handleReset} variant="outline" size="lg">
-                <Leaf className="mr-2 h-4 w-4"/> Identify Another Plant
-              </Button>
-            </div>
           </div>
         );
       case "initial":
       case "error":
       default:
         return (
-          <div className="flex flex-col items-center text-center max-w-2xl">
-            <h2 className="font-headline text-4xl sm:text-5xl md:text-6xl text-primary tracking-tight">Snap a Plant, Get the Facts</h2>
+          <div className="flex flex-col items-center text-center max-w-2xl animate-in fade-in-0 duration-500">
+            <Badge variant="secondary" className="py-1 px-4 rounded-full font-medium">
+              Powered by AI
+            </Badge>
+            <h1 className="font-headline mt-4 text-5xl sm:text-6xl md:text-7xl font-bold text-primary tracking-tight">
+              Instant Plant ID
+            </h1>
             <p className="mt-4 text-lg text-foreground/80 max-w-xl">
-              Curious about a plant? Use PlantDoc to instantly identify species and learn how to care for them.
+              Unsure about a plant? Let PlantDoc identify it for you. Snap a photo to learn its name, species, and care needs in seconds.
             </p>
-            <Card 
-              className={cn("mt-8 w-full max-w-lg transition-all duration-300", isDragging && "ring-2 ring-primary ring-offset-2 ring-offset-background")}
-              onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setIsDragging(true); }}
-              onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setIsDragging(false); }}
-              onDrop={handleDrop}
-            >
-              <CardHeader>
-                <CardTitle className="font-headline text-2xl text-primary">Identify Your Plant</CardTitle>
-                <CardDescription>Upload a photo or use your device's camera.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-col sm:flex-row gap-4">
-                  <Button size="lg" className="flex-1" onClick={() => fileInputRef.current?.click()}>
-                    <UploadCloud className="mr-2 h-5 w-5" />
-                    Upload Image
-                  </Button>
-                  <Button size="lg" variant="secondary" className="flex-1" onClick={() => setIsCameraOpen(true)}>
-                    <Camera className="mr-2 h-5 w-5" />
-                    Use Camera
-                  </Button>
-                </div>
-                 <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
+            <div className="mt-10 w-full max-w-md">
+              <div 
+                className={cn(
+                  "relative w-full p-2 border-2 border-dashed rounded-xl transition-all duration-300",
+                  isDragging ? "border-primary bg-primary/10" : "border-muted-foreground/30"
+                )}
+                onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setIsDragging(true); }}
+                onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setIsDragging(false); }}
+                onDrop={handleDrop}
+              >
+                <div className="flex flex-col items-center justify-center space-y-4 p-10 bg-card rounded-lg shadow-inner">
+                  <div className="p-4 bg-primary/10 rounded-full">
+                    <UploadCloud className="h-10 w-10 text-primary" />
                   </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">
-                      Or drop an image here
-                    </span>
-                  </div>
+                  <p className="font-semibold text-foreground">Drag & drop a plant photo</p>
+                  <p className="text-muted-foreground text-sm">or</p>
+                  <Button size="lg" onClick={() => fileInputRef.current?.click()}>
+                    Browse Files
+                  </Button>
                 </div>
                 <input
                   type="file"
@@ -311,8 +294,24 @@ export default function Home() {
                   className="hidden"
                   accept="image/*"
                 />
-              </CardContent>
-            </Card>
+              </div>
+
+              <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-2 text-muted-foreground">
+                    Or use your camera
+                  </span>
+                </div>
+              </div>
+
+              <Button size="lg" variant="secondary" className="w-full" onClick={() => setIsCameraOpen(true)}>
+                <Camera className="mr-2 h-5 w-5" />
+                Take a Photo
+              </Button>
+            </div>
           </div>
         );
     }
@@ -321,7 +320,8 @@ export default function Home() {
   return (
     <>
       <HistorySidebar />
-      <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 sm:p-8 bg-grid-green-200/[0.2] dark:bg-grid-green-900/[0.2]">
+      <div className="fixed inset-0 -z-10 h-full w-full bg-background bg-grid-pattern" />
+      <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 sm:p-8 relative">
         <header className="absolute top-6 left-6 flex items-center gap-4">
           <Logo />
         </header>
