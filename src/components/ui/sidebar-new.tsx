@@ -1,0 +1,120 @@
+"use client"
+
+import * as React from "react"
+import { cn } from "@/lib/utils"
+import { useSidebar } from "@/components/ui/sidebar"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
+import { SheetContent } from "@/components/ui/sheet"
+
+const Sidebar = React.forwardRef<
+  HTMLDivElement,
+  React.ComponentProps<"aside">
+>(({ className, ...props }, ref) => {
+  const { isMobile, openMobile, setOpenMobile } = useSidebar()
+
+  if (isMobile) {
+    return (
+      <SheetContent
+        side="right"
+        className="flex w-full max-w-sm flex-col p-0"
+        open={openMobile}
+        onOpenChange={setOpenMobile}
+      >
+        <aside
+          ref={ref}
+          className={cn(
+            "flex h-full flex-col bg-card text-card-foreground",
+            className
+          )}
+          {...props}
+        />
+      </SheetContent>
+    )
+  }
+
+  return (
+    <aside
+      ref={ref}
+      className={cn(
+        "group fixed right-0 top-0 z-20 hidden h-full w-full max-w-sm flex-col border-l bg-card text-card-foreground shadow-lg transition-transform duration-300 ease-in-out md:flex",
+        "translate-x-full peer-data-[state=expanded]:translate-x-0",
+        className
+      )}
+      {...props}
+    />
+  )
+})
+Sidebar.displayName = "Sidebar"
+
+const SidebarHeader = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn("flex flex-col space-y-2 border-b p-4", className)}
+    {...props}
+  />
+))
+SidebarHeader.displayName = "SidebarHeader"
+
+const SidebarTitle = React.forwardRef<
+  HTMLHeadingElement,
+  React.HTMLAttributes<HTMLHeadingElement>
+>(({ className, ...props }, ref) => (
+  <h2
+    ref={ref}
+    className={cn(
+      "flex items-center text-lg font-semibold",
+      className
+    )}
+    {...props}
+  />
+))
+SidebarTitle.displayName = "SidebarTitle"
+
+const SidebarDescription = React.forwardRef<
+  HTMLParagraphElement,
+  React.HTMLAttributes<HTMLParagraphElement>
+>(({ className, ...props }, ref) => (
+  <p
+    ref={ref}
+    className={cn("text-sm text-muted-foreground", className)}
+    {...props}
+  />
+))
+SidebarDescription.displayName = "SidebarDescription"
+
+const SidebarContent = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn("flex-1 overflow-y-auto", className)}
+    {...props}
+  />
+))
+SidebarContent.displayName = "SidebarContent"
+
+const SidebarFooter = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn("flex items-center gap-2 border-t p-4", className)}
+    {...props}
+  />
+))
+SidebarFooter.displayName = "SidebarFooter"
+
+export {
+  Sidebar,
+  SidebarHeader,
+  SidebarTitle,
+  SidebarDescription,
+  SidebarContent,
+  SidebarFooter,
+}

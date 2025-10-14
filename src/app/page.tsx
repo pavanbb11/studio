@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import Image from "next/image";
-import { Camera, Leaf, LoaderCircle, Sprout, UploadCloud, Sun, Droplets, X } from "lucide-react";
+import { Camera, Leaf, LoaderCircle, Sprout, UploadCloud, Sun, Droplets, X, History } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,8 +18,10 @@ import { identifyPlantAction } from "@/app/actions";
 import { Logo } from "@/components/logo";
 import { CameraCapture } from "@/components/camera-capture";
 import { type IdentifyPlantFromImageOutput } from "@/ai/flows/identify-plant-from-image";
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { cn } from "@/lib/utils";
+import { HistorySidebar } from "@/components/history-sidebar";
+import { useHistory } from "@/hooks/use-history";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
 export default function Home() {
   const [status, setStatus] = useState<"initial" | "loading" | "success" | "error">("initial");
@@ -30,7 +32,18 @@ export default function Home() {
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
-  const placeholderImage = PlaceHolderImages[0];
+  const { addHistoryItem } = useHistory();
+
+  useEffect(() => {
+    if (status === 'success' && plantData && imagePreview) {
+      addHistoryItem({
+        ...plantData,
+        id: new Date().toISOString(),
+        imageUrl: imagePreview,
+      });
+    }
+  }, [status, plantData, imagePreview, addHistoryItem]);
+
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -232,10 +245,16 @@ export default function Home() {
 
   return (
     <>
+      <HistorySidebar />
       <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 sm:p-8 bg-grid-green-200/[0.2] dark:bg-grid-green-900/[0.2]">
-        <header className="absolute top-6 left-6">
+        <header className="absolute top-6 left-6 flex items-center gap-4">
           <Logo />
         </header>
+        <div className="absolute top-6 right-6">
+          <SidebarTrigger>
+            <History className="h-5 w-5" />
+          </SidebarTrigger>
+        </div>
         {renderContent()}
       </main>
       <CameraCapture 
