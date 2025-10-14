@@ -3,17 +3,6 @@
 import Image from "next/image";
 import { History, Trash2, Wind } from "lucide-react";
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarFooter,
-  SidebarTitle,
-  SidebarDescription,
-} from "@/components/ui/sidebar-new";
-import { Button } from "@/components/ui/button";
-import { useHistory } from "@/hooks/use-history";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -24,25 +13,20 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
+import { Button } from "@/components/ui/button";
+import { useHistory } from "@/hooks/use-history";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useSidebar } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 
 export function HistorySidebar() {
   const { history, clearHistory } = useHistory();
-  const { setOpenMobile } = useSidebar();
+  const { isMobile, openMobile, setOpenMobile } = useSidebar();
 
-  return (
-    <Sidebar>
-      <SidebarHeader>
-        <SidebarTitle>
-          <History className="mr-2" />
-          Identification History
-        </SidebarTitle>
-        <SidebarDescription>
-          Previously identified plants are stored here.
-        </SidebarDescription>
-      </SidebarHeader>
-      <SidebarContent>
-        {history.length > 0 ? (
+  const sidebarContent = (
+    <>
+      {history.length > 0 ? (
           <ScrollArea className="h-full">
             <div className="grid gap-4 p-4">
               {history.map((item) => (
@@ -74,8 +58,11 @@ export function HistorySidebar() {
             </p>
           </div>
         )}
-      </SidebarContent>
-      <SidebarFooter>
+    </>
+  );
+
+  const sidebarFooter = (
+    <div className="mt-auto flex items-center gap-2 border-t p-4">
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="outline" disabled={history.length === 0} className="w-full">
@@ -100,7 +87,54 @@ export function HistorySidebar() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </SidebarFooter>
-    </Sidebar>
+    </div>
+  );
+
+  if (isMobile) {
+    return (
+      <Sheet open={openMobile} onOpenChange={setOpenMobile}>
+        <SheetContent
+          side="right"
+          className="flex w-full max-w-sm flex-col p-0"
+        >
+          <SheetHeader className="p-4 border-b">
+            <SheetTitle className="flex items-center text-lg font-semibold">
+              <History className="mr-2" />
+              Identification History
+            </SheetTitle>
+            <SheetDescription>
+              Previously identified plants are stored here.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto">
+            {sidebarContent}
+          </div>
+          {sidebarFooter}
+        </SheetContent>
+      </Sheet>
+    )
+  }
+
+  return (
+    <aside
+      className={cn(
+        "group fixed right-0 top-0 z-20 hidden h-full w-full max-w-sm flex-col border-l bg-card text-card-foreground shadow-lg transition-transform duration-300 ease-in-out md:flex",
+        "translate-x-full peer-data-[state=expanded]:translate-x-0"
+      )}
+    >
+      <div className="flex flex-col space-y-2 border-b p-4">
+        <h2 className="flex items-center text-lg font-semibold">
+          <History className="mr-2" />
+          Identification History
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Previously identified plants are stored here.
+        </p>
+      </div>
+      <div className="flex-1 overflow-y-auto">
+        {sidebarContent}
+      </div>
+      {sidebarFooter}
+    </aside>
   );
 }
