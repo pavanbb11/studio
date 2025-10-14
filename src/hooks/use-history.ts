@@ -43,12 +43,18 @@ export function useHistory() {
 
   const addHistoryItem = useCallback(
     (item: HistoryItem) => {
-      if (!isLoaded) return;
       // Avoid adding duplicates based on image, but add to the top if re-identified
-      const updatedHistory = [item, ...history.filter(h => h.imageUrl !== item.imageUrl)];
-      saveHistory(updatedHistory);
+      setHistory((currentHistory) => {
+        const updatedHistory = [item, ...currentHistory.filter(h => h.imageUrl !== item.imageUrl)];
+        try {
+          localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updatedHistory));
+        } catch (error) {
+          console.error("Failed to save history to localStorage", error);
+        }
+        return updatedHistory;
+      });
     },
-    [history, isLoaded]
+    [] // This function doesn't need any dependencies from the hook's scope.
   );
 
   const clearHistory = useCallback(() => {
