@@ -15,14 +15,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { identifyPlantAction, diagnosePlantAction } from "@/app/actions";
-import { Logo } from "@/components/logo";
 import { CameraCapture } from "@/components/camera-capture";
 import { type IdentifyPlantFromImageOutput } from "@/ai/flows/identify-plant-from-image";
 import { type DiagnosePlantOutput } from "@/ai/flows/diagnose-plant";
 import { cn } from "@/lib/utils";
-import { HistorySidebar } from "@/components/history-sidebar";
 import { useHistory } from "@/hooks/use-history";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
 
 export default function Home() {
@@ -319,19 +316,10 @@ export default function Home() {
 
   return (
     <>
-      <HistorySidebar />
       <div className="fixed inset-0 -z-10 h-full w-full bg-background bg-grid-pattern" />
-      <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 sm:p-8 relative">
-        <header className="absolute top-6 left-6 flex items-center gap-4">
-          <Logo />
-        </header>
-        <div className="absolute top-6 right-6">
-          <SidebarTrigger>
-            <History className="h-5 w-5" />
-          </SidebarTrigger>
-        </div>
+      <div className="container mx-auto flex min-h-full w-full flex-col items-center justify-center p-4 sm:p-8">
         {renderContent()}
-      </main>
+      </div>
       <CameraCapture 
         isOpen={isCameraOpen}
         onClose={() => setIsCameraOpen(false)}

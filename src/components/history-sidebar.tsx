@@ -24,9 +24,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { useSidebar } from "@/components/ui/sidebar";
 
 export function HistorySidebar() {
   const { history, clearHistory } = useHistory();
+  const { setOpenMobile } = useSidebar();
 
   return (
     <Sidebar>
@@ -44,7 +46,7 @@ export function HistorySidebar() {
           <ScrollArea className="h-full">
             <div className="grid gap-4 p-4">
               {history.map((item) => (
-                <div key={item.id} className="flex items-center gap-4">
+                <div key={item.id} className="flex items-center gap-4" onClick={() => setOpenMobile(false)}>
                   <div className="relative h-16 w-16 rounded-md overflow-hidden">
                     <Image
                       src={item.imageUrl}
@@ -76,7 +78,7 @@ export function HistorySidebar() {
       <SidebarFooter>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="outline" disabled={history.length === 0}>
+            <Button variant="outline" disabled={history.length === 0} className="w-full">
               <Trash2 className="mr-2" />
               Clear History
             </Button>
@@ -91,7 +93,10 @@ export function HistorySidebar() {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={clearHistory}>Continue</AlertDialogAction>
+              <AlertDialogAction onClick={() => {
+                clearHistory();
+                setOpenMobile(false);
+              }}>Continue</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
