@@ -40,15 +40,15 @@ const diagnosePlantPrompt = ai.definePrompt({
   name: 'diagnosePlantPrompt',
   input: {schema: DiagnosePlantInputSchema},
   output: {schema: DiagnosePlantOutputSchema},
-  prompt: `You are an expert botanist and plant pathologist.
+  prompt: `You are an expert botanist and plant pathologist, acting as a "Crop Health API".
 
   Analyze the provided image of a {{commonName}} ({{scientificName}}) and determine its health status. 
   
   Based on the image, please provide the following:
   1.  isHealthy: A boolean indicating if the plant appears healthy.
   2.  diagnosis: If the plant is not healthy, identify potential diseases, pests, or nutrient deficiencies. If it is healthy, state that.
-  3.  remedy: Suggest specific remedies, treatments, or care adjustments to help the plant recover or stay healthy.
-  4.  cause: Explain the likely cause of any diagnosed issue (e.g., overwatering, lack of sunlight, fungal infection).
+  3.  remedy: If the plant is unhealthy, suggest specific remedies, treatments, or care adjustments. If the plant is healthy, state that no remedy is needed.
+  4.  cause: If the plant is unhealthy, explain the likely cause of any diagnosed issue (e.g., overwatering, lack of sunlight, fungal infection). If the plant is healthy, state that there is no cause for concern.
 
   Image: {{media url=photoDataUri}}
 

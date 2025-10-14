@@ -188,16 +188,18 @@ export default function Home() {
           <p className="text-foreground/90 mt-3">{diagnosis.diagnosis}</p>
         </div>
 
-        <div>
-          <h3 className="font-headline text-xl font-semibold text-primary/90 flex items-center mb-3">
-            <Sprout className="mr-2 h-5 w-5" />
-            Remedy & Cause
-          </h3>
-           <div className="space-y-3 text-sm">
-            <p><span className="font-semibold text-foreground/80">Suggested Remedy:</span> {diagnosis.remedy}</p>
-            <p><span className="font-semibold text-foreground/80">Potential Cause:</span> {diagnosis.cause}</p>
-          </div>
-        </div>
+        {!diagnosis.isHealthy && (
+            <div>
+            <h3 className="font-headline text-xl font-semibold text-primary/90 flex items-center mb-3">
+                <Sprout className="mr-2 h-5 w-5" />
+                Remedy & Cause
+            </h3>
+            <div className="space-y-3 text-sm">
+                <p><span className="font-semibold text-foreground/80">Suggested Remedy:</span> {diagnosis.remedy}</p>
+                <p><span className="font-semibold text-foreground/80">Potential Cause:</span> {diagnosis.cause}</p>
+            </div>
+            </div>
+        )}
       </div>
     )
   }
