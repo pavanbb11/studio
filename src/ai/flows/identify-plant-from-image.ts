@@ -1,4 +1,3 @@
-'use server';
 
 /**
  * @fileOverview Identifies a plant species from an image using the Kindwise Crop API.
