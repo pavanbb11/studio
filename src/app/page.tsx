@@ -21,6 +21,7 @@ import { type DiagnosePlantOutput } from "@/ai/flows/diagnose-plant";
 import { cn } from "@/lib/utils";
 import { useHistory } from "@/hooks/use-history";
 import { Badge } from "@/components/ui/badge";
+import { useSidebar } from "@/components/ui/sidebar";
 
 export default function Home() {
   const [status, setStatus] = useState<"initial" | "loading" | "success" | "error">("initial");
@@ -34,6 +35,7 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { addHistoryItem } = useHistory();
+  const { state: sidebarState } = useSidebar();
 
   useEffect(() => {
     if (status === 'success' && plantData && imagePreview) {
@@ -316,8 +318,8 @@ export default function Home() {
 
   return (
     <>
-      <div className="fixed inset-0 -z-10 h-full w-full bg-background bg-grid-pattern" />
-      <div className="container mx-auto flex min-h-full w-full flex-col items-center justify-center p-4 sm:p-8">
+      <div className={cn("fixed inset-0 -z-10 h-full w-full bg-background bg-grid-pattern transition-all duration-300", sidebarState === 'expanded' ? 'md:ml-80' : '')} />
+      <div className={cn("container mx-auto flex min-h-full w-full flex-col items-center justify-center p-4 sm:p-8 transition-all duration-300", sidebarState === 'expanded' ? 'md:ml-80' : '')}>
         {renderContent()}
       </div>
       <CameraCapture 

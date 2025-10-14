@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { History, Trash2, Wind } from "lucide-react";
+import { History, Trash2, Wind, X } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 
 export function HistorySidebar() {
   const { history, clearHistory } = useHistory();
-  const { isMobile, openMobile, setOpenMobile } = useSidebar();
+  const { isMobile, open, openMobile, setOpen, setOpenMobile } = useSidebar();
 
   const sidebarContent = (
     <>
@@ -30,8 +30,8 @@ export function HistorySidebar() {
           <ScrollArea className="h-full">
             <div className="grid gap-4 p-4">
               {history.map((item) => (
-                <div key={item.id} className="flex items-center gap-4" onClick={() => setOpenMobile(false)}>
-                  <div className="relative h-16 w-16 rounded-md overflow-hidden">
+                <div key={item.id} className="flex items-center gap-4 cursor-pointer hover:bg-muted/50 p-2 rounded-md" onClick={() => setOpenMobile(false)}>
+                  <div className="relative h-16 w-16 rounded-md overflow-hidden flex-shrink-0">
                     <Image
                       src={item.imageUrl}
                       alt={item.commonName}
@@ -39,9 +39,9 @@ export function HistorySidebar() {
                       className="object-cover"
                     />
                   </div>
-                  <div className="flex-1">
-                    <p className="font-semibold">{item.commonName}</p>
-                    <p className="text-sm text-muted-foreground italic">
+                  <div className="flex-1 overflow-hidden">
+                    <p className="font-semibold truncate">{item.commonName}</p>
+                    <p className="text-sm text-muted-foreground italic truncate">
                       {item.scientificName}
                     </p>
                   </div>
@@ -66,7 +66,7 @@ export function HistorySidebar() {
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="outline" disabled={history.length === 0} className="w-full">
-              <Trash2 className="mr-2" />
+              <Trash2 className="mr-2 h-4 w-4" />
               Clear History
             </Button>
           </AlertDialogTrigger>
@@ -94,17 +94,14 @@ export function HistorySidebar() {
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
         <SheetContent
-          side="right"
+          side="left"
           className="flex w-full max-w-sm flex-col p-0"
         >
           <SheetHeader className="p-4 border-b">
             <SheetTitle className="flex items-center text-lg font-semibold">
-              <History className="mr-2" />
+              <History className="mr-2 h-5 w-5" />
               Identification History
             </SheetTitle>
-            <SheetDescription>
-              Previously identified plants are stored here.
-            </SheetDescription>
           </SheetHeader>
           <div className="flex-1 overflow-y-auto">
             {sidebarContent}
@@ -118,18 +115,18 @@ export function HistorySidebar() {
   return (
     <aside
       className={cn(
-        "group fixed right-0 top-0 z-20 hidden h-full w-full max-w-sm flex-col border-l bg-card text-card-foreground shadow-lg transition-transform duration-300 ease-in-out md:flex",
-        "translate-x-full peer-data-[state=expanded]:translate-x-0"
+        "group fixed left-0 top-0 z-20 hidden h-full w-80 flex-col border-r bg-card text-card-foreground shadow-lg transition-transform duration-300 ease-in-out md:flex",
+        open ? "translate-x-0" : "-translate-x-full"
       )}
     >
-      <div className="flex flex-col space-y-2 border-b p-4">
+      <div className="flex items-center justify-between border-b p-4">
         <h2 className="flex items-center text-lg font-semibold">
-          <History className="mr-2" />
+          <History className="mr-2 h-5 w-5" />
           Identification History
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Previously identified plants are stored here.
-        </p>
+        <Button variant="ghost" size="icon" onClick={() => setOpen(false)} className="h-8 w-8">
+            <X className="h-4 w-4" />
+        </Button>
       </div>
       <div className="flex-1 overflow-y-auto">
         {sidebarContent}
