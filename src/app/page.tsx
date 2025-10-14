@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils";
 import { useHistory } from "@/hooks/use-history";
 import { Badge } from "@/components/ui/badge";
 import { useSidebar } from "@/components/ui/sidebar";
+import { useAuth } from "@/hooks/use-auth";
+import { useRouter } from "next/navigation";
 
 export default function Home() {
   const [status, setStatus] = useState<"initial" | "loading" | "success" | "error">("initial");
@@ -36,6 +38,14 @@ export default function Home() {
   const { toast } = useToast();
   const { addHistoryItem } = useHistory();
   const { state: sidebarState } = useSidebar();
+  const { user, isLoaded } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoaded && !user) {
+      router.replace('/login');
+    }
+  }, [user, isLoaded, router]);
 
   useEffect(() => {
     if (status === 'success' && plantData && imagePreview) {
@@ -187,6 +197,15 @@ export default function Home() {
   }
 
   const renderContent = () => {
+    if (!isLoaded || !user) {
+      return (
+        <div className="flex flex-col items-center justify-center min-h-[60vh]">
+          <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
+          <p className="mt-4 text-muted-foreground">Loading...</p>
+        </div>
+      )
+    }
+
     switch (status) {
       case "loading":
         return (
@@ -264,7 +283,7 @@ export default function Home() {
               Instant Plant ID
             </h1>
             <p className="mt-4 text-lg text-foreground/80 max-w-xl">
-              Unsure about a plant? Let PlantDoc identify it for you. Snap a photo to learn its name, species, and care needs in seconds.
+              Welcome, {user?.name}! Unsure about a plant? Let PlantDoc identify it for you. Snap a photo to learn its name, species, and care needs in seconds.
             </p>
             <div className="mt-10 w-full max-w-md">
               <div 
