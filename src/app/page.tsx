@@ -2,7 +2,7 @@
 
 import { useState, useRef, useMemo, useEffect } from "react";
 import Image from "next/image";
-import { Camera, Leaf, LoaderCircle, Sprout, UploadCloud, Sun, Droplets, X, History } from "lucide-react";
+import { Camera, Leaf, LoaderCircle, Sprout, UploadCloud, Sun, Droplets, X, History, HeartPulse, ShieldCheck, Bug } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -14,18 +14,22 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { identifyPlantAction } from "@/app/actions";
+import { identifyPlantAction, diagnosePlantAction } from "@/app/actions";
 import { Logo } from "@/components/logo";
 import { CameraCapture } from "@/components/camera-capture";
 import { type IdentifyPlantFromImageOutput } from "@/ai/flows/identify-plant-from-image";
+import { type DiagnosePlantOutput } from "@/ai/flows/diagnose-plant";
 import { cn } from "@/lib/utils";
 import { HistorySidebar } from "@/components/history-sidebar";
 import { useHistory } from "@/hooks/use-history";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Badge } from "@/components/ui/badge";
 
 export default function Home() {
   const [status, setStatus] = useState<"initial" | "loading" | "success" | "error">("initial");
   const [plantData, setPlantData] = useState<IdentifyPlantFromImageOutput | null>(null);
+  const [diagnosis, setDiagnosis] = useState<DiagnosePlantOutput | null>(null);
+  const [isDiagnosing, setIsDiagnosing] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -86,6 +90,8 @@ export default function Home() {
 
   const handleSubmit = async (dataUri: string) => {
     setStatus("loading");
+    setDiagnosis(null);
+    setIsDiagnosing(false);
     const result = await identifyPlantAction(dataUri);
     if (result.success) {
       setPlantData(result.data);
@@ -104,10 +110,33 @@ export default function Home() {
     }
   };
 
+  const handleDiagnose = async () => {
+    if (!imagePreview || !plantData) return;
+    setIsDiagnosing(true);
+    setDiagnosis(null);
+    const result = await diagnosePlantAction({
+      photoDataUri: imagePreview,
+      commonName: plantData.commonName,
+      scientificName: plantData.scientificName,
+    });
+    if (result.success) {
+      setDiagnosis(result.data);
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Diagnosis Failed",
+        description: result.error,
+      });
+    }
+    setIsDiagnosing(false);
+  };
+
   const handleReset = () => {
     setStatus("initial");
     setPlantData(null);
     setImagePreview(null);
+    setDiagnosis(null);
+    setIsDiagnosing(false);
   };
   
   const CareGuide = ({ instructions }: { instructions: string }) => {
@@ -136,7 +165,32 @@ export default function Home() {
       </div>
     );
   };
-
+  
+  const DiagnosisResult = ({ diagnosis }: { diagnosis: DiagnosePlantOutput }) => {
+    return (
+      <div className="space-y-4 mt-6 p-4 bg-secondary/50 rounded-lg">
+        <h3 className="font-headline text-xl font-semibold text-primary flex items-center">
+          <HeartPulse className="mr-2 h-5 w-5" />
+          Health Diagnosis
+        </h3>
+        {diagnosis.isHealthy ? (
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-green-600" />
+            <p className="font-semibold text-green-700">This plant appears to be healthy!</p>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Bug className="h-5 w-5 text-destructive" />
+            <p className="font-semibold text-destructive">This plant may have some issues.</p>
+          </div>
+        )}
+        <div className="space-y-2">
+          <p><span className="font-semibold">Diagnosis:</span> {diagnosis.diagnosis}</p>
+          <p><span className="font-semibold">Suggested Remedy:</span> {diagnosis.remedy}</p>
+        </div>
+      </div>
+    )
+  }
 
   const renderContent = () => {
     switch (status) {
@@ -169,6 +223,14 @@ export default function Home() {
               <div className="grid md:grid-cols-2">
                 <div className="relative aspect-square">
                   <Image src={imagePreview!} alt={plantData.commonName} fill className="object-cover" />
+                  {diagnosis && (
+                    <Badge variant={diagnosis.isHealthy ? "default" : "destructive"} className="absolute top-4 right-4 text-sm">
+                      {diagnosis.isHealthy ? 
+                        <><ShieldCheck className="mr-1.5" /> Healthy</> : 
+                        <><Bug className="mr-1.5" /> Needs Attention</>
+                      }
+                    </Badge>
+                  )}
                 </div>
                 <div className="flex flex-col p-6 lg:p-8">
                   <CardHeader className="p-0">
@@ -178,6 +240,19 @@ export default function Home() {
                   <CardContent className="flex-grow p-0 mt-6 space-y-6">
                     <p className="text-foreground/90 leading-relaxed">{plantData.description}</p>
                     <CareGuide instructions={plantData.careInstructions} />
+                    {!diagnosis && !isDiagnosing && (
+                      <Button onClick={handleDiagnose} className="mt-4">
+                        <HeartPulse className="mr-2 h-4 w-4" />
+                        Diagnose Plant Health
+                      </Button>
+                    )}
+                    {isDiagnosing && (
+                      <div className="flex items-center gap-2 mt-4 text-primary">
+                        <LoaderCircle className="animate-spin h-5 w-5" />
+                        <p>Diagnosing...</p>
+                      </div>
+                    )}
+                    {diagnosis && <DiagnosisResult diagnosis={diagnosis} />}
                   </CardContent>
                 </div>
               </div>
