@@ -15,7 +15,7 @@ export async function identifyPlantAction(
     const result = await identifyPlantFromImage({ photoDataUri });
     return { success: true, data: result };
   } catch (e) {
-    console.error('AI Error:', e);
+    console.error('API Error:', e);
     // Provide a more user-friendly error message
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
     return { 
