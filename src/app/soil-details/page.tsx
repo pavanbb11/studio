@@ -58,8 +58,12 @@ async function fetchWeatherDetails(lat: number, lon: number): Promise<WeatherDat
 
 const SoilTextureTriangle = ({ sand, silt, clay }: { sand: number, silt: number, clay: number }) => {
     const total = sand + silt + clay;
-    const sandP = total > 0 ? (sand / total) * 100 : 33.3;
-    const clayP = total > 0 ? (clay / total) * 100 : 33.3;
+    if (total === 0) {
+      // Avoid division by zero and render nothing if data is incomplete
+      return null;
+    }
+    const sandP = (sand / total) * 100;
+    const clayP = (clay / total) * 100;
     
     // Position the dot based on clay and sand percentages.
     const x = 5 + (sandP * 0.9);
@@ -265,6 +269,7 @@ export default function SoilDetailsPage() {
                     </Card>
                 </div>
                 
+                <div className="space-y-6">
                 {suggestions && suggestions.crops.length > 0 ? (
                     <Card>
                         <CardHeader>
@@ -290,12 +295,11 @@ export default function SoilDetailsPage() {
                     </Alert>
                   )
                 )}
-              </CardContent>
-              <div className="p-6 pt-0">
-                <Button variant="outline" onClick={getSoilAndWeatherData} className="w-full">
+                 <Button variant="outline" onClick={getSoilAndWeatherData} className="w-full">
                   Refresh Data
                 </Button>
-              </div>
+                </div>
+              </CardContent>
             </div>
           );
         }
@@ -314,3 +318,5 @@ export default function SoilDetailsPage() {
     </div>
   );
 }
+
+    
