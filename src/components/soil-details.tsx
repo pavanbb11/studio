@@ -21,11 +21,11 @@ type SoilLayer = {
 
 type SoilData = {
   properties: {
-    clay: SoilLayer;
-    sand: SoilLayer;
-    silt: SoilLayer;
-    phh2o: SoilLayer;
-    nitrogen: SoilLayer;
+    clay?: SoilLayer;
+    sand?: SoilLayer;
+    silt?: SoilLayer;
+    phh2o?: SoilLayer;
+    nitrogen?: SoilLayer;
   };
 };
 
@@ -150,11 +150,11 @@ export function SoilDetails() {
         );
       case 'success':
         if (soilData) {
-          const clay = soilData.properties.clay.depths[0].values.mean / 10; // g/kg to %
-          const sand = soilData.properties.sand.depths[0].values.mean / 10;
-          const silt = soilData.properties.silt.depths[0].values.mean / 10;
-          const ph = soilData.properties.phh2o.depths[0].values.mean / 10;
-          const nitrogen = soilData.properties.nitrogen.depths[0].values.mean; // cg/kg
+          const clay = soilData.properties.clay?.depths[0].values.mean / 10 ?? 0;
+          const sand = soilData.properties.sand?.depths[0].values.mean / 10 ?? 0;
+          const silt = soilData.properties.silt?.depths[0].values.mean / 10 ?? 0;
+          const ph = soilData.properties.phh2o?.depths[0].values.mean / 10 ?? 0;
+          const nitrogen = soilData.properties.nitrogen?.depths[0].values.mean ?? 0;
 
           return (
             <div className="space-y-4 text-sm px-2">
