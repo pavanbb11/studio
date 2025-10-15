@@ -97,13 +97,19 @@ export default function SoilDetailsPage() {
             const nitrogen = data.properties.nitrogen?.depths[0].values.mean ?? 0;
             const month = new Date().toLocaleString('default', { month: 'long' });
 
-            const suggestionResult = await suggestCropsAction({ clay, sand, silt, ph, nitrogen, month });
-            if(suggestionResult.success) {
-                setSuggestions(suggestionResult.data);
-            } else {
-                setError("Could not fetch crop suggestions, but here is the soil data.");
+            try {
+              const suggestionResult = await suggestCropsAction({ clay, sand, silt, ph, nitrogen, month });
+              if(suggestionResult.success) {
+                  setSuggestions(suggestionResult.data);
+              } else {
+                  setError("Could not fetch crop suggestions, but here is the soil data.");
+              }
+            } catch (suggestionError) {
+              console.error("Suggestion fetching failed:", suggestionError);
+              setError("AI suggestions failed, but here is the soil data.");
+            } finally {
+              setStatus('success');
             }
-            setStatus('success');
           })
           .catch(err => {
             setError('Failed to fetch soil details. Please try again.');
@@ -208,7 +214,7 @@ export default function SoilDetailsPage() {
                   <SoilTextureTriangle sand={sand} silt={silt} clay={clay} />
                 </div>
                 
-                {suggestions && suggestions.crops.length > 0 && (
+                {suggestions && suggestions.crops.length > 0 ? (
                     <div className="space-y-4">
                         <h3 className="text-lg font-semibold text-primary flex items-center">
                             <Sparkles className="h-5 w-5 mr-2" />
@@ -223,6 +229,13 @@ export default function SoilDetailsPage() {
                             ))}
                         </div>
                     </div>
+                ) : (
+                  error && (
+                    <Alert variant="destructive">
+                      <AlertTitle>Suggestion Error</AlertTitle>
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  )
                 )}
               </CardContent>
               <div className="p-6 pt-0">
