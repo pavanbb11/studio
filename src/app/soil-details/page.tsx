@@ -58,14 +58,11 @@ async function fetchWeatherDetails(lat: number, lon: number): Promise<WeatherDat
 
 const SoilTextureTriangle = ({ sand, silt, clay }: { sand: number, silt: number, clay: number }) => {
     const total = sand + silt + clay;
-    if (total === 0) {
-      // Avoid division by zero and render nothing if data is incomplete
-      return null;
-    }
-    const sandP = (sand / total) * 100;
-    const clayP = (clay / total) * 100;
     
     // Position the dot based on clay and sand percentages.
+    const sandP = total > 0 ? (sand / total) * 100 : 0;
+    const clayP = total > 0 ? (clay / total) * 100 : 0;
+    
     const x = 5 + (sandP * 0.9);
     const y = 95 - (clayP * 0.9);
 
@@ -76,7 +73,7 @@ const SoilTextureTriangle = ({ sand, silt, clay }: { sand: number, silt: number,
                 <text x="50" y="99" textAnchor="middle" fontSize="5" fill="hsl(var(--muted-foreground))">Sand %</text>
                 <text x="3" y="5" textAnchor="start" transform="rotate(-60 5 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Clay %</text>
                 <text x="97" y="5" textAnchor="end" transform="rotate(60 95 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Silt %</text>
-                <circle cx={x} cy={y} r="2" fill="hsl(var(--primary))" />
+                {total > 0 && <circle cx={x} cy={y} r="2" fill="hsl(var(--primary))" />}
             </svg>
         </div>
     );
@@ -318,5 +315,7 @@ export default function SoilDetailsPage() {
     </div>
   );
 }
+
+    
 
     
