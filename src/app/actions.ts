@@ -4,6 +4,8 @@ import { identifyPlantFromImage, type IdentifyPlantFromImageOutput } from '@/ai/
 import { fetchDetailedPlantInformation, type FetchDetailedPlantInformationInput, type FetchDetailedPlantInformationOutput } from '@/ai/flows/fetch-detailed-plant-information';
 import { diagnosePlant, type DiagnosePlantInput, type DiagnosePlantOutput } from '@/ai/flows/diagnose-plant';
 import { suggestCrops, type SuggestCropsInput, type SuggestCropsOutput } from '@/ai/flows/suggest-crops';
+import { suggestCropsWithWeather, type SuggestCropsWithWeatherInput, type SuggestCropsWithWeatherOutput } from '@/ai/flows/suggest-crops-with-weather';
+
 
 export async function identifyPlantAction(
   photoDataUri: string
@@ -64,6 +66,19 @@ export async function suggestCropsAction(
 ): Promise<{ success: true; data: SuggestCropsOutput } | { success: false; error: string }> {
   try {
     const result = await suggestCrops(input);
+    return { success: true, data: result };
+  } catch (e) {
+    console.error('Suggest Crops Error:', e);
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred while suggesting crops.';
+    return { success: false, error: errorMessage };
+  }
+}
+
+export async function suggestCropsWithWeatherAction(
+  input: SuggestCropsWithWeatherInput
+): Promise<{ success: true; data: SuggestCropsWithWeatherOutput } | { success: false; error: string }> {
+  try {
+    const result = await suggestCropsWithWeather(input);
     return { success: true, data: result };
   } catch (e) {
     console.error('Suggest Crops Error:', e);

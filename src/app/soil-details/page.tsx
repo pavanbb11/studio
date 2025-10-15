@@ -2,12 +2,12 @@
 "use client";
 
 import { useState } from 'react';
-import { LoaderCircle, MapPin, Sparkles, Sprout } from 'lucide-react';
+import { LoaderCircle, MapPin, Sparkles, Sprout, Sun, CloudRain } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { suggestCropsAction } from '@/app/actions';
-import { type SuggestCropsOutput } from '@/ai/flows/suggest-crops';
+import { suggestCropsWithWeatherAction } from '@/app/actions';
+import { type SuggestCropsWithWeatherOutput } from '@/ai/flows/suggest-crops-with-weather';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 type SoilProperty = {
@@ -32,6 +32,13 @@ type SoilData = {
   };
 };
 
+type WeatherData = {
+  current: {
+    temperature_2m: number;
+    precipitation: number;
+  };
+};
+
 async function fetchSoilDetails(lat: number, lon: number): Promise<SoilData> {
   const response = await fetch(`https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${lon}&lat=${lat}&property=clay&property=sand&property=silt&property=phh2o&property=nitrogen&depth=0-5cm&value=mean`);
   if (!response.ok) {
@@ -39,6 +46,14 @@ async function fetchSoilDetails(lat: number, lon: number): Promise<SoilData> {
   }
   const data = await response.json();
   return data;
+}
+
+async function fetchWeatherDetails(lat: number, lon: number): Promise<WeatherData> {
+    const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation`);
+    if (!response.ok) {
+        throw new Error('Failed to fetch weather data');
+    }
+    return response.json();
 }
 
 const SoilTextureTriangle = ({ sand, silt, clay }: { sand: number, silt: number, clay: number }) => {
@@ -64,15 +79,17 @@ const SoilTextureTriangle = ({ sand, silt, clay }: { sand: number, silt: number,
 };
 
 export default function SoilDetailsPage() {
-  const [status, setStatus] = useState<'idle' | 'fetching-location' | 'fetching-soil' | 'fetching-suggestions' | 'success' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'fetching-location' | 'fetching-data' | 'fetching-suggestions' | 'success' | 'error'>('idle');
   const [soilData, setSoilData] = useState<SoilData | null>(null);
-  const [suggestions, setSuggestions] = useState<SuggestCropsOutput | null>(null);
+  const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
+  const [suggestions, setSuggestions] = useState<SuggestCropsWithWeatherOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const getSoilData = () => {
+  const getSoilAndWeatherData = () => {
     setStatus('fetching-location');
     setError(null);
     setSoilData(null);
+    setWeatherData(null);
     setSuggestions(null);
 
     if (!navigator.geolocation) {
@@ -84,35 +101,42 @@ export default function SoilDetailsPage() {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-        setStatus('fetching-soil');
-        fetchSoilDetails(latitude, longitude)
-          .then(async data => {
-            setSoilData(data);
+        setStatus('fetching-data');
+        Promise.all([
+            fetchSoilDetails(latitude, longitude),
+            fetchWeatherDetails(latitude, longitude)
+        ])
+          .then(async ([soil, weather]) => {
+            setSoilData(soil);
+            setWeatherData(weather);
             setStatus('fetching-suggestions');
             
-            const clay = data.properties.clay?.depths[0].values.mean / 10 ?? 0;
-            const sand = data.properties.sand?.depths[0].values.mean / 10 ?? 0;
-            const silt = data.properties.silt?.depths[0].values.mean / 10 ?? 0;
-            const ph = data.properties.phh2o?.depths[0].values.mean / 10 ?? 0;
-            const nitrogen = data.properties.nitrogen?.depths[0].values.mean ?? 0;
+            const clay = soil.properties.clay?.depths[0].values.mean / 10 ?? 0;
+            const sand = soil.properties.sand?.depths[0].values.mean / 10 ?? 0;
+            const silt = soil.properties.silt?.depths[0].values.mean / 10 ?? 0;
+            const ph = soil.properties.phh2o?.depths[0].values.mean / 10 ?? 0;
+            const nitrogen = soil.properties.nitrogen?.depths[0].values.mean ?? 0;
             const month = new Date().toLocaleString('default', { month: 'long' });
+            const temperature = weather.current.temperature_2m;
+            const precipitation = weather.current.precipitation;
+
 
             try {
-              const suggestionResult = await suggestCropsAction({ clay, sand, silt, ph, nitrogen, month });
+              const suggestionResult = await suggestCropsWithWeatherAction({ clay, sand, silt, ph, nitrogen, month, temperature, precipitation });
               if(suggestionResult.success) {
                   setSuggestions(suggestionResult.data);
               } else {
-                  setError("Could not fetch crop suggestions, but here is the soil data.");
+                  setError("Could not fetch crop suggestions, but here is the soil and weather data.");
               }
             } catch (suggestionError) {
               console.error("Suggestion fetching failed:", suggestionError);
-              setError("AI suggestions failed, but here is the soil data.");
+              setError("AI suggestions failed, but here is the soil and weather data.");
             } finally {
               setStatus('success');
             }
           })
           .catch(err => {
-            setError('Failed to fetch soil details. Please try again.');
+            setError('Failed to fetch soil or weather details. Please try again.');
             setStatus('error');
             console.error(err);
           });
@@ -144,23 +168,23 @@ export default function SoilDetailsPage() {
         return (
           <div className="text-center">
             <CardHeader>
-              <CardTitle className="font-headline text-3xl">Analyze Your Soil</CardTitle>
-              <CardDescription>Get detailed soil composition data and AI-powered crop suggestions based on your current location.</CardDescription>
+              <CardTitle className="font-headline text-3xl">Analyze Your Environment</CardTitle>
+              <CardDescription>Get soil and weather data plus AI-powered crop suggestions for your current location.</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button size="lg" onClick={getSoilData}>
+              <Button size="lg" onClick={getSoilAndWeatherData}>
                 <MapPin className="mr-2 h-5 w-5" />
-                Get Soil Data for My Location
+                Scan My Location
               </Button>
             </CardContent>
           </div>
         );
       case 'fetching-location':
         return renderLoadingState("Getting your location...", "Please wait while we access your device's coordinates.");
-      case 'fetching-soil':
-        return renderLoadingState("Fetching soil data...", "Contacting the ISRIC Soil Grids database.");
+      case 'fetching-data':
+        return renderLoadingState("Fetching environmental data...", "Contacting soil and weather databases.");
       case 'fetching-suggestions':
-         return renderLoadingState("AI is analyzing your soil...", "Generating personalized crop suggestions for you.");
+         return renderLoadingState("AI is analyzing your environment...", "Generating personalized crop suggestions for you.");
       case 'error':
         return (
           <div className="p-4">
@@ -168,67 +192,96 @@ export default function SoilDetailsPage() {
               <AlertTitle>Error</AlertTitle>
               <AlertDescription>
                 {error}
-                <Button variant="link" onClick={getSoilData} className="p-0 h-auto mt-2">Try again</Button>
+                <Button variant="link" onClick={getSoilAndWeatherData} className="p-0 h-auto mt-2">Try again</Button>
               </AlertDescription>
             </Alert>
           </div>
         );
       case 'success':
-        if (soilData) {
+        if (soilData && weatherData) {
           const clay = soilData.properties.clay?.depths[0].values.mean / 10 ?? 0;
           const sand = soilData.properties.sand?.depths[0].values.mean / 10 ?? 0;
           const silt = soilData.properties.silt?.depths[0].values.mean / 10 ?? 0;
           const ph = soilData.properties.phh2o?.depths[0].values.mean / 10 ?? 0;
           const nitrogen = soilData.properties.nitrogen?.depths[0].values.mean ?? 0;
+          const temperature = weatherData.current.temperature_2m;
+          const precipitation = weatherData.current.precipitation;
+
 
           return (
             <div className="w-full">
               <CardHeader>
-                <CardTitle className="font-headline text-3xl">Soil Analysis Complete</CardTitle>
-                <CardDescription>Here is the soil data for your current location and some AI-powered suggestions.</CardDescription>
+                <CardTitle className="font-headline text-3xl">Environmental Analysis</CardTitle>
+                <CardDescription>Soil and weather data for your location, with AI-powered suggestions.</CardDescription>
               </CardHeader>
-              <CardContent className="grid md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                  <h3 className="text-lg font-semibold text-primary">Soil Composition (0-5cm)</h3>
-                  <div>
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="font-semibold text-muted-foreground">pH Level:</span>
-                      <span>{ph.toFixed(1)}</span>
-                    </div>
-                    <Progress value={(ph / 14) * 100} className="h-2" />
-                  </div>
-                  
-                  <div className="flex justify-between">
-                      <span className="font-semibold text-muted-foreground">Nitrogen (cg/kg):</span>
-                      <span>{nitrogen}</span>
-                  </div>
+              <CardContent className="grid lg:grid-cols-2 gap-8">
+                <div className="space-y-6">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className='text-xl text-primary'>Current Weather</CardTitle>
+                        </CardHeader>
+                        <CardContent className='flex justify-around items-center'>
+                            <div className='text-center'>
+                                <Sun className='h-8 w-8 text-amber-500 mx-auto mb-1' />
+                                <p className='font-bold text-lg'>{temperature}°C</p>
+                                <p className='text-sm text-muted-foreground'>Temperature</p>
+                            </div>
+                            <div className='text-center'>
+                                <CloudRain className='h-8 w-8 text-sky-500 mx-auto mb-1' />
+                                <p className='font-bold text-lg'>{precipitation} mm</p>
+                                <p className='text-sm text-muted-foreground'>Precipitation</p>
+                            </div>
+                        </CardContent>
+                    </Card>
 
-                  <div className="space-y-2 pt-4">
-                    <div className="flex justify-between items-center"><span>Clay</span> <span className="font-medium">{clay.toFixed(1)}%</span></div>
-                    <Progress value={clay} className="h-2" />
-                    <div className="flex justify-between items-center"><span>Sand</span> <span className="font-medium">{sand.toFixed(1)}%</span></div>
-                    <Progress value={sand} className="h-2" />
-                    <div className="flex justify-between items-center"><span>Silt</span> <span className="font-medium">{silt.toFixed(1)}%</span></div>
-                    <Progress value={silt} className="h-2" />
-                  </div>
-                  <SoilTextureTriangle sand={sand} silt={silt} clay={clay} />
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className='text-xl text-primary'>Soil Composition (0-5cm)</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div>
+                                <div className="flex justify-between items-center mb-1">
+                                <span className="font-semibold text-muted-foreground">pH Level:</span>
+                                <span>{ph.toFixed(1)}</span>
+                                </div>
+                                <Progress value={(ph / 14) * 100} className="h-2" />
+                            </div>
+                            
+                            <div className="flex justify-between">
+                                <span className="font-semibold text-muted-foreground">Nitrogen (cg/kg):</span>
+                                <span>{nitrogen}</span>
+                            </div>
+
+                            <div className="space-y-2 pt-4">
+                                <div className="flex justify-between items-center"><span>Clay</span> <span className="font-medium">{clay.toFixed(1)}%</span></div>
+                                <Progress value={clay} className="h-2" />
+                                <div className="flex justify-between items-center"><span>Sand</span> <span className="font-medium">{sand.toFixed(1)}%</span></div>
+                                <Progress value={sand} className="h-2" />
+                                <div className="flex justify-between items-center"><span>Silt</span> <span className="font-medium">{silt.toFixed(1)}%</span></div>
+                                <Progress value={silt} className="h-2" />
+                            </div>
+                            <SoilTextureTriangle sand={sand} silt={silt} clay={clay} />
+                        </CardContent>
+                    </Card>
                 </div>
                 
                 {suggestions && suggestions.crops.length > 0 ? (
-                    <div className="space-y-4">
-                        <h3 className="text-lg font-semibold text-primary flex items-center">
-                            <Sparkles className="h-5 w-5 mr-2" />
-                            AI Crop Suggestions
-                        </h3>
-                        <div className="space-y-3">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-xl text-primary flex items-center">
+                                <Sparkles className="h-5 w-5 mr-2" />
+                                AI Crop Suggestions
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
                             {suggestions.crops.map((crop, index) => (
                                 <div key={index} className='p-4 bg-muted/50 rounded-lg border'>
                                     <p className='font-semibold flex items-center text-base'><Sprout className='h-4 w-4 mr-2 text-primary/80'/>{crop.name}</p>
                                     <p className='text-muted-foreground text-sm mt-1'>{crop.reason}</p>
                                 </div>
                             ))}
-                        </div>
-                    </div>
+                        </CardContent>
+                    </Card>
                 ) : (
                   error && (
                     <Alert variant="destructive">
@@ -239,7 +292,7 @@ export default function SoilDetailsPage() {
                 )}
               </CardContent>
               <div className="p-6 pt-0">
-                <Button variant="outline" onClick={getSoilData} className="w-full">
+                <Button variant="outline" onClick={getSoilAndWeatherData} className="w-full">
                   Refresh Data
                 </Button>
               </div>
@@ -255,7 +308,7 @@ export default function SoilDetailsPage() {
 
   return (
     <div className="container mx-auto p-4 sm:p-8">
-        <Card className="max-w-4xl mx-auto my-8 animate-in fade-in-50 duration-700">
+        <Card className="max-w-6xl mx-auto my-8 animate-in fade-in-50 duration-700">
             {renderContent()}
         </Card>
     </div>
