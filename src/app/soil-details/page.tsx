@@ -118,12 +118,21 @@ export default function SoilDetailsPage() {
             const ph = soil.properties.phh2o?.depths[0].values.mean / 10 ?? 0;
             const nitrogen = soil.properties.nitrogen?.depths[0].values.mean ?? 0;
             const month = new Date().toLocaleString('default', { month: 'long' });
-            const temperature = weather.current.temperature_2m;
-            const precipitation = weather.current.precipitation;
+            const temperature = weather?.current?.temperature_2m ?? 0;
+            const precipitation = weather?.current?.precipitation ?? 0;
 
 
             try {
-              const suggestionResult = await suggestCropsWithWeatherAction({ clay, sand, silt, ph, nitrogen, month, temperature, precipitation });
+              const suggestionResult = await suggestCropsWithWeatherAction({ 
+                  clay: isNaN(clay) ? 0 : clay,
+                  sand: isNaN(sand) ? 0 : sand,
+                  silt: isNaN(silt) ? 0 : silt,
+                  ph: isNaN(ph) ? 0 : ph,
+                  nitrogen: isNaN(nitrogen) ? 0 : nitrogen,
+                  month,
+                  temperature: isNaN(temperature) ? 0 : temperature,
+                  precipitation: isNaN(precipitation) ? 0 : precipitation
+              });
               if(suggestionResult.success) {
                   setSuggestions(suggestionResult.data);
               } else {
@@ -315,7 +324,5 @@ export default function SoilDetailsPage() {
     </div>
   );
 }
-
-    
 
     
