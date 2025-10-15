@@ -85,9 +85,11 @@ export function HistorySidebar() {
         <div className="p-4 space-y-2">
             <h3 className="text-sm font-semibold text-muted-foreground flex items-center">
                 <Code className="mr-2 h-4 w-4" />
-                Developer
+                Developers
             </h3>
-            <p className="text-sm text-foreground">Pavan BB</p>
+            <p className="text-sm text-foreground">Pavan AV</p>
+            <p className="text-sm text-foreground">Ranjit R</p>
+            <p className="text-sm text-foreground">Manoj S</p>
         </div>
         <Separator />
         <div className="p-4">
