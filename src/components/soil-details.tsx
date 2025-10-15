@@ -2,10 +2,12 @@
 "use client";
 
 import { useState } from 'react';
-import { LoaderCircle, MapPin } from 'lucide-react';
+import { LoaderCircle, MapPin, BrainCircuit, Bot, Sparkles, Sprout } from 'lucide-react';
 import { Button } from './ui/button';
 import { Progress } from './ui/progress';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import { suggestCropsAction } from '@/app/actions';
+import { type SuggestCropsOutput } from '@/ai/flows/suggest-crops';
 
 type SoilProperty = {
   mean: number;
@@ -39,29 +41,21 @@ async function fetchSoilDetails(lat: number, lon: number): Promise<SoilData> {
 }
 
 const SoilTextureTriangle = ({ sand, silt, clay }: { sand: number, silt: number, clay: number }) => {
-    // Normalize values
     const total = sand + silt + clay;
-    const sandP = total > 0 ? (sand / total) * 100 : 0;
-    const siltP = total > 0 ? (silt / total) * 100 : 0;
-    const clayP = total > 0 ? (clay / total) * 100 : 0;
-
+    const sandP = total > 0 ? (sand / total) * 100 : 33.3;
+    const clayP = total > 0 ? (clay / total) * 100 : 33.3;
+    
     // Position the dot based on clay and sand percentages.
-    // X is based on sand, Y is based on clay.
-    const x = 5 + (sandP * 0.9); // Map 0-100% sand to 5-95% of width
-    const y = 95 - (clayP * 0.9); // Map 0-100% clay to 95-5% of height
+    const x = 5 + (sandP * 0.9);
+    const y = 95 - (clayP * 0.9);
 
     return (
         <div className="relative w-full aspect-square max-w-[200px] mx-auto mt-4">
             <svg viewBox="0 0 100 100" className="w-full h-full">
-                {/* Triangle Outline */}
                 <polygon points="5,95 50,5 95,95" fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth="1" />
-
-                {/* Labels */}
                 <text x="50" y="99" textAnchor="middle" fontSize="5" fill="hsl(var(--muted-foreground))">Sand %</text>
                 <text x="3" y="5" textAnchor="start" transform="rotate(-60 5 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Clay %</text>
                 <text x="97" y="5" textAnchor="end" transform="rotate(60 95 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Silt %</text>
-
-                {/* The dot representing the soil texture */}
                 <circle cx={x} cy={y} r="2" fill="hsl(var(--primary))" />
             </svg>
         </div>
@@ -69,14 +63,16 @@ const SoilTextureTriangle = ({ sand, silt, clay }: { sand: number, silt: number,
 };
 
 export function SoilDetails() {
-  const [status, setStatus] = useState<'idle' | 'fetching-location' | 'fetching-soil' | 'success' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'fetching-location' | 'fetching-soil' | 'fetching-suggestions' | 'success' | 'error'>('idle');
   const [soilData, setSoilData] = useState<SoilData | null>(null);
+  const [suggestions, setSuggestions] = useState<SuggestCropsOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const getSoilData = () => {
     setStatus('fetching-location');
     setError(null);
     setSoilData(null);
+    setSuggestions(null);
 
     if (!navigator.geolocation) {
       setError("Geolocation is not supported by your browser.");
@@ -89,8 +85,24 @@ export function SoilDetails() {
         const { latitude, longitude } = position.coords;
         setStatus('fetching-soil');
         fetchSoilDetails(latitude, longitude)
-          .then(data => {
+          .then(async data => {
             setSoilData(data);
+            setStatus('fetching-suggestions');
+            
+            const clay = data.properties.clay?.depths[0].values.mean / 10 ?? 0;
+            const sand = data.properties.sand?.depths[0].values.mean / 10 ?? 0;
+            const silt = data.properties.silt?.depths[0].values.mean / 10 ?? 0;
+            const ph = data.properties.phh2o?.depths[0].values.mean / 10 ?? 0;
+            const nitrogen = data.properties.nitrogen?.depths[0].values.mean ?? 0;
+            const month = new Date().toLocaleString('default', { month: 'long' });
+
+            const suggestionResult = await suggestCropsAction({ clay, sand, silt, ph, nitrogen, month });
+            if(suggestionResult.success) {
+                setSuggestions(suggestionResult.data);
+            } else {
+                // If suggestions fail, we can still show the soil data
+                setError("Could not fetch crop suggestions, but here is the soil data.");
+            }
             setStatus('success');
           })
           .catch(err => {
@@ -136,6 +148,13 @@ export function SoilDetails() {
             <span className="ml-2">Fetching soil data...</span>
           </div>
         );
+      case 'fetching-suggestions':
+         return (
+          <div className="flex items-center justify-center p-4">
+            <LoaderCircle className="h-6 w-6 animate-spin text-primary" />
+            <span className="ml-2">AI is analyzing soil...</span>
+          </div>
+        );
       case 'error':
         return (
           <div className="p-4">
@@ -153,7 +172,7 @@ export function SoilDetails() {
           const clay = soilData.properties.clay?.depths[0].values.mean / 10 ?? 0;
           const sand = soilData.properties.sand?.depths[0].values.mean / 10 ?? 0;
           const silt = soilData.properties.silt?.depths[0].values.mean / 10 ?? 0;
-          const ph = soilData.properties.phh2o?.depths[0].values.mean / 10 ?? 0;
+          const ph = soilData.properties.phh2o?.depths[0].vealues.mean / 10 ?? 0;
           const nitrogen = soilData.properties.nitrogen?.depths[0].values.mean ?? 0;
 
           return (
@@ -183,6 +202,23 @@ export function SoilDetails() {
                   </div>
                   <SoilTextureTriangle sand={sand} silt={silt} clay={clay} />
                 </div>
+                
+                {suggestions && suggestions.crops.length > 0 && (
+                    <div>
+                        <h4 className="font-semibold text-muted-foreground mb-3 mt-4 flex items-center">
+                            <Sparkles className="h-4 w-4 mr-2 text-primary" />
+                            AI Crop Suggestions
+                        </h4>
+                        <div className="space-y-3">
+                            {suggestions.crops.map((crop, index) => (
+                                <div key={index} className='p-3 bg-muted/50 rounded-md'>
+                                    <p className='font-semibold flex items-center'><Sprout className='h-4 w-4 mr-2 text-primary/80'/>{crop.name}</p>
+                                    <p className='text-muted-foreground text-xs mt-1'>{crop.reason}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <Button variant="link" size="sm" onClick={getSoilData} className="w-full">
                   Refresh Data

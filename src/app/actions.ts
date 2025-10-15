@@ -3,6 +3,7 @@
 import { identifyPlantFromImage, type IdentifyPlantFromImageOutput } from '@/ai/flows/identify-plant-from-image';
 import { fetchDetailedPlantInformation, type FetchDetailedPlantInformationInput, type FetchDetailedPlantInformationOutput } from '@/ai/flows/fetch-detailed-plant-information';
 import { diagnosePlant, type DiagnosePlantInput, type DiagnosePlantOutput } from '@/ai/flows/diagnose-plant';
+import { suggestCrops, type SuggestCropsInput, type SuggestCropsOutput } from '@/ai/flows/suggest-crops';
 
 export async function identifyPlantAction(
   photoDataUri: string
@@ -55,5 +56,18 @@ export async function diagnosePlantAction(
       success: false,
       error: `Failed to diagnose the plant. ${errorMessage}`,
     };
+  }
+}
+
+export async function suggestCropsAction(
+  input: SuggestCropsInput
+): Promise<{ success: true; data: SuggestCropsOutput } | { success: false; error: string }> {
+  try {
+    const result = await suggestCrops(input);
+    return { success: true, data: result };
+  } catch (e) {
+    console.error('Suggest Crops Error:', e);
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred while suggesting crops.';
+    return { success: false, error: errorMessage };
   }
 }
