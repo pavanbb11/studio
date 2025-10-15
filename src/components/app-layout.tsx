@@ -6,7 +6,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { HistorySidebar } from "@/components/history-sidebar";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { History, LogOut } from "lucide-react";
+import { LogOut, PanelLeft } from "lucide-react";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
@@ -21,7 +21,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               <div className="container mx-auto flex h-16 items-center justify-between px-4">
                 <div className="flex items-center gap-4">
                   <SidebarTrigger>
-                    <History className="h-5 w-5" />
+                    <PanelLeft className="h-5 w-5" />
                   </SidebarTrigger>
                   <Logo />
                 </div>

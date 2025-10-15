@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { History, Trash2, Wind, X, ShieldCheck, Bug, Code, Users } from "lucide-react";
+import { History, Trash2, Wind, X, ShieldCheck, Bug, Users, PanelLeft } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -141,7 +141,7 @@ export function HistorySidebar() {
         <SheetContent side="left" className="flex w-full max-w-sm flex-col p-0">
           <SheetHeader className="p-4 border-b">
             <SheetTitle className="flex items-center text-lg font-semibold">
-              <History className="mr-2 h-5 w-5" />
+              <PanelLeft className="mr-2 h-5 w-5" />
               PlantDoc Menu
             </SheetTitle>
           </SheetHeader>
@@ -160,7 +160,7 @@ export function HistorySidebar() {
     >
       <div className="flex items-center justify-between border-b p-4">
         <h2 className="flex items-center text-lg font-semibold">
-          <History className="mr-2 h-5 w-5" />
+          <PanelLeft className="mr-2 h-5 w-5" />
           PlantDoc Menu
         </h2>
         <Button variant="ghost" size="icon" onClick={() => setOpen(false)} className="h-8 w-8">
