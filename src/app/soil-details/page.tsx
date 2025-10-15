@@ -10,27 +10,18 @@ import { suggestCropsWithWeatherAction } from '@/app/actions';
 import { type SuggestCropsWithWeatherOutput } from '@/ai/flows/suggest-crops-with-weather';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-type SoilProperty = {
-  mean: number;
-  uncertainty: number;
-};
-
-type SoilLayer = {
-  depths: {
-    label: string;
-    values: SoilProperty;
-  }[];
-};
-
 type SoilData = {
   properties: {
-    clay?: SoilLayer;
-    sand?: SoilLayer;
-    silt?: SoilLayer;
-    phh2o?: SoilLayer;
-    nitrogen?: SoilLayer;
-  };
+    [key: string]: {
+      M: {
+        sl1: {
+          mean: number;
+        }
+      }
+    }
+  }
 };
+
 
 type WeatherData = {
   current: {
@@ -40,7 +31,7 @@ type WeatherData = {
 };
 
 async function fetchSoilDetails(lat: number, lon: number): Promise<SoilData> {
-  const response = await fetch(`https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${lon}&lat=${lat}&property=clay&property=sand&property=silt&property=phh2o&property=nitrogen&depth=0-5cm&value=mean`);
+  const response = await fetch(`https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${lon}&lat=${lat}&property=clay&property=sand&property=silt&property=phh2o&property=nitrogen&depth=0-5cm&value=mean&value=uncertainty`);
   if (!response.ok) {
     throw new Error('Failed to fetch soil data');
   }
@@ -58,10 +49,22 @@ async function fetchWeatherDetails(lat: number, lon: number): Promise<WeatherDat
 
 const SoilTextureTriangle = ({ sand, silt, clay }: { sand: number, silt: number, clay: number }) => {
     const total = sand + silt + clay;
+    if (total === 0) {
+      return (
+        <div className="relative w-full aspect-square max-w-[200px] mx-auto mt-4">
+            <svg viewBox="0 0 100 100" className="w-full h-full">
+                <polygon points="5,95 50,5 95,95" fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth="1" />
+                <text x="50" y="99" textAnchor="middle" fontSize="5" fill="hsl(var(--muted-foreground))">Sand %</text>
+                <text x="3" y="5" textAnchor="start" transform="rotate(-60 5 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Clay %</text>
+                <text x="97" y="5" textAnchor="end" transform="rotate(60 95 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Silt %</text>
+            </svg>
+        </div>
+      );
+    }
     
     // Position the dot based on clay and sand percentages.
-    const sandP = total > 0 ? (sand / total) * 100 : 0;
-    const clayP = total > 0 ? (clay / total) * 100 : 0;
+    const sandP = (sand / total) * 100;
+    const clayP = (clay / total) * 100;
     
     const x = 5 + (sandP * 0.9);
     const y = 95 - (clayP * 0.9);
@@ -73,7 +76,7 @@ const SoilTextureTriangle = ({ sand, silt, clay }: { sand: number, silt: number,
                 <text x="50" y="99" textAnchor="middle" fontSize="5" fill="hsl(var(--muted-foreground))">Sand %</text>
                 <text x="3" y="5" textAnchor="start" transform="rotate(-60 5 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Clay %</text>
                 <text x="97" y="5" textAnchor="end" transform="rotate(60 95 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Silt %</text>
-                {total > 0 && <circle cx={x} cy={y} r="2" fill="hsl(var(--primary))" />}
+                <circle cx={x} cy={y} r="2" fill="hsl(var(--primary))" />
             </svg>
         </div>
     );
@@ -112,15 +115,14 @@ export default function SoilDetailsPage() {
             setWeatherData(weather);
             setStatus('fetching-suggestions');
             
-            const clay = soil.properties.clay?.depths[0].values.mean / 10 ?? 0;
-            const sand = soil.properties.sand?.depths[0].values.mean / 10 ?? 0;
-            const silt = soil.properties.silt?.depths[0].values.mean / 10 ?? 0;
-            const ph = soil.properties.phh2o?.depths[0].values.mean / 10 ?? 0;
-            const nitrogen = soil.properties.nitrogen?.depths[0].values.mean ?? 0;
+            const clay = soil.properties.clay?.M.sl1.mean / 10 ?? 0;
+            const sand = soil.properties.sand?.M.sl1.mean / 10 ?? 0;
+            const silt = soil.properties.silt?.M.sl1.mean / 10 ?? 0;
+            const ph = soil.properties.phh2o?.M.sl1.mean / 10 ?? 0;
+            const nitrogen = soil.properties.nitrogen?.M.sl1.mean ?? 0;
             const month = new Date().toLocaleString('default', { month: 'long' });
             const temperature = weather?.current?.temperature_2m ?? 0;
             const precipitation = weather?.current?.precipitation ?? 0;
-
 
             try {
               const suggestionResult = await suggestCropsWithWeatherAction({ 
@@ -209,13 +211,13 @@ export default function SoilDetailsPage() {
         );
       case 'success':
         if (soilData && weatherData) {
-          const clay = soilData.properties.clay?.depths[0].values.mean / 10 ?? 0;
-          const sand = soilData.properties.sand?.depths[0].values.mean / 10 ?? 0;
-          const silt = soilData.properties.silt?.depths[0].values.mean / 10 ?? 0;
-          const ph = soilData.properties.phh2o?.depths[0].values.mean / 10 ?? 0;
-          const nitrogen = soilData.properties.nitrogen?.depths[0].values.mean ?? 0;
-          const temperature = weatherData.current.temperature_2m;
-          const precipitation = weatherData.current.precipitation;
+            const clay = soilData.properties.clay?.M.sl1.mean / 10 ?? 0;
+            const sand = soilData.properties.sand?.M.sl1.mean / 10 ?? 0;
+            const silt = soilData.properties.silt?.M.sl1.mean / 10 ?? 0;
+            const ph = soilData.properties.phh2o?.M.sl1.mean / 10 ?? 0;
+            const nitrogen = soilData.properties.nitrogen?.M.sl1.mean ?? 0;
+            const temperature = weatherData.current.temperature_2m;
+            const precipitation = weatherData.current.precipitation;
 
 
           return (
@@ -259,7 +261,7 @@ export default function SoilDetailsPage() {
                             
                             <div className="flex justify-between">
                                 <span className="font-semibold text-muted-foreground">Nitrogen (cg/kg):</span>
-                                <span>{nitrogen}</span>
+                                <span>{nitrogen.toFixed(1)}</span>
                             </div>
 
                             <div className="space-y-2 pt-4">
