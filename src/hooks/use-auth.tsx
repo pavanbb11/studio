@@ -10,7 +10,7 @@ interface User {
 interface AuthContextType {
   user: User | null;
   isLoaded: boolean;
-  login: (name: string) => void;
+  login: (name: string, password?: string) => void;
   logout: () => void;
 }
 
@@ -36,7 +36,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const login = useCallback((name: string) => {
+  const login = useCallback((name: string, password?: string) => {
+    // NOTE: In a real app, you would validate the password against a backend service.
+    // For this prototype, we'll just require a password to be entered.
     const newUser = { name };
     try {
       localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(newUser));

@@ -12,6 +12,7 @@ import { LoaderCircle } from 'lucide-react';
 
 export default function LoginPage() {
   const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
   const { login, user, isLoaded } = useAuth();
   const router = useRouter();
 
@@ -23,8 +24,8 @@ export default function LoginPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (name.trim()) {
-      login(name.trim());
+    if (name.trim() && password.trim()) {
+      login(name.trim(), password.trim());
     }
   };
 
@@ -45,7 +46,7 @@ export default function LoginPage() {
             <Logo />
           </div>
           <CardTitle className="font-headline text-3xl">Welcome to PlantDoc</CardTitle>
-          <CardDescription>Please enter your name to continue</CardDescription>
+          <CardDescription>Please enter your details to continue</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -61,7 +62,19 @@ export default function LoginPage() {
                 className="text-base"
               />
             </div>
-            <Button type="submit" className="w-full" size="lg" disabled={!name.trim()}>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                placeholder="********"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="text-base"
+              />
+            </div>
+            <Button type="submit" className="w-full" size="lg" disabled={!name.trim() || !password.trim()}>
               Continue
             </Button>
           </form>
