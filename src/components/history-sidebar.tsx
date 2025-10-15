@@ -1,7 +1,8 @@
+
 "use client";
 
 import Image from "next/image";
-import { History, Trash2, Wind, X, ShieldCheck, Bug } from "lucide-react";
+import { History, Trash2, Wind, X, ShieldCheck, Bug, Code } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,6 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 export function HistorySidebar() {
   const { history, clearHistory } = useHistory();
@@ -79,31 +81,41 @@ export function HistorySidebar() {
   );
 
   const sidebarFooter = (
-    <div className="mt-auto flex items-center gap-2 border-t p-4">
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="outline" disabled={history.length === 0} className="w-full">
-              <Trash2 className="mr-2 h-4 w-4" />
-              Clear History
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This action cannot be undone. This will permanently delete your
-                identification history.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={() => {
-                clearHistory();
-                handleClose();
-              }}>Continue</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+    <div className="mt-auto flex flex-col border-t">
+        <div className="p-4 space-y-2">
+            <h3 className="text-sm font-semibold text-muted-foreground flex items-center">
+                <Code className="mr-2 h-4 w-4" />
+                Developer
+            </h3>
+            <p className="text-sm text-foreground">Pavan BB</p>
+        </div>
+        <Separator />
+        <div className="p-4">
+            <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button variant="outline" disabled={history.length === 0} className="w-full">
+                <Trash2 className="mr-2 h-4 w-4" />
+                Clear History
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete your
+                    identification history.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => {
+                    clearHistory();
+                    handleClose();
+                }}>Continue</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+            </AlertDialog>
+        </div>
     </div>
   );
 
