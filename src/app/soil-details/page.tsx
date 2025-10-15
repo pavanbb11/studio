@@ -2,12 +2,13 @@
 "use client";
 
 import { useState } from 'react';
-import { LoaderCircle, MapPin, BrainCircuit, Bot, Sparkles, Sprout } from 'lucide-react';
-import { Button } from './ui/button';
-import { Progress } from './ui/progress';
-import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import { LoaderCircle, MapPin, Sparkles, Sprout } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { suggestCropsAction } from '@/app/actions';
 import { type SuggestCropsOutput } from '@/ai/flows/suggest-crops';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 type SoilProperty = {
   mean: number;
@@ -62,7 +63,7 @@ const SoilTextureTriangle = ({ sand, silt, clay }: { sand: number, silt: number,
     );
 };
 
-export function SoilDetails() {
+export default function SoilDetailsPage() {
   const [status, setStatus] = useState<'idle' | 'fetching-location' | 'fetching-soil' | 'fetching-suggestions' | 'success' | 'error'>('idle');
   const [soilData, setSoilData] = useState<SoilData | null>(null);
   const [suggestions, setSuggestions] = useState<SuggestCropsOutput | null>(null);
@@ -100,7 +101,6 @@ export function SoilDetails() {
             if(suggestionResult.success) {
                 setSuggestions(suggestionResult.data);
             } else {
-                // If suggestions fail, we can still show the soil data
                 setError("Could not fetch crop suggestions, but here is the soil data.");
             }
             setStatus('success');
@@ -123,38 +123,38 @@ export function SoilDetails() {
       }
     );
   };
+  
+  const renderLoadingState = (title: string, description: string) => (
+    <div className="flex flex-col items-center justify-center p-8 text-center">
+      <LoaderCircle className="h-10 w-10 animate-spin text-primary mb-4" />
+      <h2 className="text-xl font-semibold text-foreground">{title}</h2>
+      <p className="text-muted-foreground">{description}</p>
+    </div>
+  );
 
   const renderContent = () => {
     switch (status) {
       case 'idle':
         return (
-          <div className="p-4 text-center">
-            <Button onClick={getSoilData}>
-              <MapPin className="mr-2 h-4 w-4" /> Get Soil Data for My Location
-            </Button>
+          <div className="text-center">
+            <CardHeader>
+              <CardTitle className="font-headline text-3xl">Analyze Your Soil</CardTitle>
+              <CardDescription>Get detailed soil composition data and AI-powered crop suggestions based on your current location.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button size="lg" onClick={getSoilData}>
+                <MapPin className="mr-2 h-5 w-5" />
+                Get Soil Data for My Location
+              </Button>
+            </CardContent>
           </div>
         );
       case 'fetching-location':
-        return (
-          <div className="flex items-center justify-center p-4">
-            <LoaderCircle className="h-6 w-6 animate-spin text-primary" />
-            <span className="ml-2">Getting your location...</span>
-          </div>
-        );
+        return renderLoadingState("Getting your location...", "Please wait while we access your device's coordinates.");
       case 'fetching-soil':
-        return (
-          <div className="flex items-center justify-center p-4">
-            <LoaderCircle className="h-6 w-6 animate-spin text-primary" />
-            <span className="ml-2">Fetching soil data...</span>
-          </div>
-        );
+        return renderLoadingState("Fetching soil data...", "Contacting the ISRIC Soil Grids database.");
       case 'fetching-suggestions':
-         return (
-          <div className="flex items-center justify-center p-4">
-            <LoaderCircle className="h-6 w-6 animate-spin text-primary" />
-            <span className="ml-2">AI is analyzing soil...</span>
-          </div>
-        );
+         return renderLoadingState("AI is analyzing your soil...", "Generating personalized crop suggestions for you.");
       case 'error':
         return (
           <div className="p-4">
@@ -172,27 +172,32 @@ export function SoilDetails() {
           const clay = soilData.properties.clay?.depths[0].values.mean / 10 ?? 0;
           const sand = soilData.properties.sand?.depths[0].values.mean / 10 ?? 0;
           const silt = soilData.properties.silt?.depths[0].values.mean / 10 ?? 0;
-          const ph = soilData.properties.phh2o?.depths[0].vealues.mean / 10 ?? 0;
+          const ph = soilData.properties.phh2o?.depths[0].values.mean / 10 ?? 0;
           const nitrogen = soilData.properties.nitrogen?.depths[0].values.mean ?? 0;
 
           return (
-            <div className="space-y-4 text-sm px-2">
-                <div>
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="font-semibold text-muted-foreground">pH Level:</span>
-                    <span>{ph.toFixed(1)}</span>
+            <div className="w-full">
+              <CardHeader>
+                <CardTitle className="font-headline text-3xl">Soil Analysis Complete</CardTitle>
+                <CardDescription>Here is the soil data for your current location and some AI-powered suggestions.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid md:grid-cols-2 gap-8">
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-primary">Soil Composition (0-5cm)</h3>
+                  <div>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="font-semibold text-muted-foreground">pH Level:</span>
+                      <span>{ph.toFixed(1)}</span>
+                    </div>
+                    <Progress value={(ph / 14) * 100} className="h-2" />
                   </div>
-                  <Progress value={(ph / 14) * 100} className="h-2" />
-                </div>
-                
-                <div className="flex justify-between">
-                    <span className="font-semibold text-muted-foreground">Nitrogen (cg/kg):</span>
-                    <span>{nitrogen}</span>
-                </div>
+                  
+                  <div className="flex justify-between">
+                      <span className="font-semibold text-muted-foreground">Nitrogen (cg/kg):</span>
+                      <span>{nitrogen}</span>
+                  </div>
 
-                <div>
-                  <h4 className="font-semibold text-muted-foreground mb-2 mt-4">Soil Composition (0-5cm):</h4>
-                  <div className="space-y-2">
+                  <div className="space-y-2 pt-4">
                     <div className="flex justify-between items-center"><span>Clay</span> <span className="font-medium">{clay.toFixed(1)}%</span></div>
                     <Progress value={clay} className="h-2" />
                     <div className="flex justify-between items-center"><span>Sand</span> <span className="font-medium">{sand.toFixed(1)}%</span></div>
@@ -204,25 +209,27 @@ export function SoilDetails() {
                 </div>
                 
                 {suggestions && suggestions.crops.length > 0 && (
-                    <div>
-                        <h4 className="font-semibold text-muted-foreground mb-3 mt-4 flex items-center">
-                            <Sparkles className="h-4 w-4 mr-2 text-primary" />
+                    <div className="space-y-4">
+                        <h3 className="text-lg font-semibold text-primary flex items-center">
+                            <Sparkles className="h-5 w-5 mr-2" />
                             AI Crop Suggestions
-                        </h4>
+                        </h3>
                         <div className="space-y-3">
                             {suggestions.crops.map((crop, index) => (
-                                <div key={index} className='p-3 bg-muted/50 rounded-md'>
-                                    <p className='font-semibold flex items-center'><Sprout className='h-4 w-4 mr-2 text-primary/80'/>{crop.name}</p>
-                                    <p className='text-muted-foreground text-xs mt-1'>{crop.reason}</p>
+                                <div key={index} className='p-4 bg-muted/50 rounded-lg border'>
+                                    <p className='font-semibold flex items-center text-base'><Sprout className='h-4 w-4 mr-2 text-primary/80'/>{crop.name}</p>
+                                    <p className='text-muted-foreground text-sm mt-1'>{crop.reason}</p>
                                 </div>
                             ))}
                         </div>
                     </div>
                 )}
-
-                <Button variant="link" size="sm" onClick={getSoilData} className="w-full">
+              </CardContent>
+              <div className="p-6 pt-0">
+                <Button variant="outline" onClick={getSoilData} className="w-full">
                   Refresh Data
                 </Button>
+              </div>
             </div>
           );
         }
@@ -234,8 +241,10 @@ export function SoilDetails() {
   }
 
   return (
-    <div className="py-2">
-      {renderContent()}
+    <div className="container mx-auto p-4 sm:p-8">
+        <Card className="max-w-4xl mx-auto my-8 animate-in fade-in-50 duration-700">
+            {renderContent()}
+        </Card>
     </div>
   );
 }

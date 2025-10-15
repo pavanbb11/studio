@@ -2,6 +2,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { History, Trash2, Wind, X, ShieldCheck, Bug, Users, PanelLeft, Mountain } from "lucide-react";
 import {
   AlertDialog,
@@ -22,7 +23,6 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { SoilDetails } from "./soil-details";
 
 
 export function HistorySidebar() {
@@ -39,84 +39,87 @@ export function HistorySidebar() {
 
   const sidebarContent = (
     <div className="flex flex-col h-full">
-      <Accordion type="multiple" defaultValue={['history']} className="w-full flex-grow flex flex-col px-4">
-        <AccordionItem value="history" className="border-b-0 flex-grow flex flex-col">
-          <AccordionTrigger className="py-4 hover:no-underline flex-shrink-0">
-            <div className="flex items-center text-base font-semibold">
-              <History className="mr-2 h-5 w-5" />
-              History
-            </div>
-          </AccordionTrigger>
-          <AccordionContent className="flex-grow overflow-hidden">
-            {history.length > 0 ? (
-              <ScrollArea className="h-full pr-2">
-                <div className="grid gap-4 py-2">
-                  {history.map((item) => (
-                    <div key={item.id} className="flex items-start gap-4 cursor-pointer hover:bg-muted/50 p-2 rounded-md" onClick={handleClose}>
-                      <div className="relative h-16 w-16 rounded-md overflow-hidden flex-shrink-0">
-                        <Image
-                          src={item.imageUrl}
-                          alt={item.commonName}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                      <div className="flex-1 overflow-hidden">
-                        <p className="font-semibold truncate">{item.commonName}</p>
-                        <p className="text-sm text-muted-foreground italic truncate">
-                          {item.scientificName}
-                        </p>
-                        {item.diagnosis && (
-                          <Badge variant={item.diagnosis.isHealthy ? 'secondary' : 'destructive'} className="mt-1 text-xs">
-                             {item.diagnosis.isHealthy ? 
-                              <><ShieldCheck className="mr-1 h-3 w-3" /> Healthy</> : 
-                              <><Bug className="mr-1 h-3 w-3" /> Needs Attention</>
-                            }
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </ScrollArea>
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center text-center p-4">
-                <Wind className="h-12 w-12 text-muted-foreground/50" />
-                <p className="mt-4 font-semibold">No History Yet</p>
-                <p className="text-sm text-muted-foreground">
-                  Identify a plant to see its details here.
-                </p>
+      <div className="flex-grow flex flex-col px-4 pt-4 overflow-y-auto">
+        <Accordion type="multiple" defaultValue={['history']} className="w-full flex-grow flex flex-col">
+          <AccordionItem value="history" className="border-b-0 flex-grow flex flex-col">
+            <AccordionTrigger className="py-4 hover:no-underline flex-shrink-0">
+              <div className="flex items-center text-base font-semibold">
+                <History className="mr-2 h-5 w-5" />
+                History
               </div>
-            )}
-          </AccordionContent>
-        </AccordionItem>
-        <AccordionItem value="soil-details" className="border-b-0">
-          <AccordionTrigger className="py-4 hover:no-underline">
-            <div className="flex items-center text-base font-semibold">
-              <Mountain className="mr-2 h-5 w-5" />
-              Soil Details
-            </div>
-          </AccordionTrigger>
-          <AccordionContent>
-            <SoilDetails />
-          </AccordionContent>
-        </AccordionItem>
-        <AccordionItem value="developers" className="border-b-0">
-          <AccordionTrigger className="py-4 hover:no-underline">
-            <div className="flex items-center text-base font-semibold">
-              <Users className="mr-2 h-5 w-5" />
-              Developers
-            </div>
-          </AccordionTrigger>
-          <AccordionContent>
-            <div className="space-y-2 px-2 py-2 text-sm text-foreground">
-              <p>Pavan AV</p>
-              <p>Ranjit R</p>
-              <p>Manoj S</p>
-            </div>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+            </AccordionTrigger>
+            <AccordionContent className="flex-grow overflow-hidden">
+              {history.length > 0 ? (
+                <ScrollArea className="h-full pr-2">
+                  <div className="grid gap-4 py-2">
+                    {history.map((item) => (
+                      <div key={item.id} className="flex items-start gap-4 cursor-pointer hover:bg-muted/50 p-2 rounded-md" onClick={handleClose}>
+                        <div className="relative h-16 w-16 rounded-md overflow-hidden flex-shrink-0">
+                          <Image
+                            src={item.imageUrl}
+                            alt={item.commonName}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="flex-1 overflow-hidden">
+                          <p className="font-semibold truncate">{item.commonName}</p>
+                          <p className="text-sm text-muted-foreground italic truncate">
+                            {item.scientificName}
+                          </p>
+                          {item.diagnosis && (
+                            <Badge variant={item.diagnosis.isHealthy ? 'secondary' : 'destructive'} className="mt-1 text-xs">
+                              {item.diagnosis.isHealthy ? 
+                                <><ShieldCheck className="mr-1 h-3 w-3" /> Healthy</> : 
+                                <><Bug className="mr-1 h-3 w-3" /> Needs Attention</>
+                              }
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center text-center p-4">
+                  <Wind className="h-12 w-12 text-muted-foreground/50" />
+                  <p className="mt-4 font-semibold">No History Yet</p>
+                  <p className="text-sm text-muted-foreground">
+                    Identify a plant to see its details here.
+                  </p>
+                </div>
+              )}
+            </AccordionContent>
+          </AccordionItem>
+          </Accordion>
+
+          <div className="border-t">
+              <Link href="/soil-details" passHref>
+                <Button variant="ghost" className="w-full justify-start py-6 text-base font-semibold" onClick={handleClose}>
+                  <Mountain className="mr-2 h-5 w-5" />
+                  Soil Details
+                </Button>
+              </Link>
+          </div>
+
+          <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value="developers" className="border-b-0">
+              <AccordionTrigger className="py-4 hover:no-underline">
+                <div className="flex items-center text-base font-semibold">
+                  <Users className="mr-2 h-5 w-5" />
+                  Developers
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-2 px-2 py-2 text-sm text-foreground">
+                  <p>Pavan AV</p>
+                  <p>Ranjit R</p>
+                  <p>Manoj S</p>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+        </Accordion>
+      </div>
 
       <div className="mt-auto p-4 border-t">
         <AlertDialog>
