@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { History, Trash2, Wind, X, ShieldCheck, Bug, Users, PanelLeft } from "lucide-react";
+import { History, Trash2, Wind, X, ShieldCheck, Bug, Users, PanelLeft, Mountain } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +22,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { SoilDetails } from "./soil-details";
 
 
 export function HistorySidebar() {
@@ -38,7 +39,7 @@ export function HistorySidebar() {
 
   const sidebarContent = (
     <div className="flex flex-col h-full">
-      <Accordion type="multiple" defaultValue={['history', 'developers']} className="w-full flex-grow flex flex-col px-4">
+      <Accordion type="multiple" defaultValue={['history']} className="w-full flex-grow flex flex-col px-4">
         <AccordionItem value="history" className="border-b-0 flex-grow flex flex-col">
           <AccordionTrigger className="py-4 hover:no-underline flex-shrink-0">
             <div className="flex items-center text-base font-semibold">
@@ -87,6 +88,17 @@ export function HistorySidebar() {
                 </p>
               </div>
             )}
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="soil-details" className="border-b-0">
+          <AccordionTrigger className="py-4 hover:no-underline">
+            <div className="flex items-center text-base font-semibold">
+              <Mountain className="mr-2 h-5 w-5" />
+              Soil Details
+            </div>
+          </AccordionTrigger>
+          <AccordionContent>
+            <SoilDetails />
           </AccordionContent>
         </AccordionItem>
         <AccordionItem value="developers" className="border-b-0">
