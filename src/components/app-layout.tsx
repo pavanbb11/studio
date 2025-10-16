@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from 'next/navigation';
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -10,10 +11,21 @@ import { LogOut, PanelLeft } from "lucide-react";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
+  const pathname = usePathname();
+
+  const isDrFarmerPage = pathname === '/dr-farmer';
+
+  if (isDrFarmerPage) {
+    return (
+        <div className="flex-1 flex flex-col h-screen">
+          {children}
+        </div>
+    )
+  }
 
   return (
     <SidebarProvider>
-      <div className="flex">
+      <div className="flex flex-1">
         <HistorySidebar />
         <div className="flex-1 flex flex-col min-h-screen">
           {user && (

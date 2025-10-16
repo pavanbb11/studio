@@ -21,7 +21,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={cn("font-body antialiased min-h-screen", fontBody.variable, fontHeadline.variable)}>
+      <body className={cn("font-body antialiased min-h-screen flex flex-col", fontBody.variable, fontHeadline.variable)}>
         <AuthProvider>
           <AppLayout>{children}</AppLayout>
         </AuthProvider>
