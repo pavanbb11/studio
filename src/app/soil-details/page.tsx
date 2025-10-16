@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -40,7 +39,7 @@ async function fetchSoilDetails(lat: number, lon: number): Promise<SoilData> {
 }
 
 async function fetchWeatherDetails(lat: number, lon: number): Promise<WeatherData> {
-    const response = await fetch(`httpshttps://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,relative_humidity_2m`);
+    const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,relative_humidity_2m`);
     if (!response.ok) {
         throw new Error('Failed to fetch weather data');
     }
@@ -339,5 +338,3 @@ export default function SoilDetailsPage() {
     </div>
   );
 }
-
-    
