@@ -216,7 +216,7 @@ export default function SoilDetailsPage() {
           );
 
           return (
-            <div className="w-full">
+            <>
               <CardHeader>
                 <CardTitle className="font-headline text-3xl">Smart Crops Suggestions</CardTitle>
                 <CardDescription>
@@ -264,7 +264,7 @@ export default function SoilDetailsPage() {
 
                 <Separator />
 
-                <div className="text-center flex justify-center gap-4">
+                <div className="text-center flex flex-col sm:flex-row justify-center gap-4">
                     <Button variant="outline" onClick={getCultivationData} size="lg">
                         Refresh Data
                     </Button>
@@ -276,34 +276,36 @@ export default function SoilDetailsPage() {
                     </Link>
                 </div>
               </CardContent>
-            </div>
+            </>
           );
         }
         return null;
       case 'initial':
       default:
         return (
-            <div className="text-center p-8 min-h-[400px] flex flex-col justify-center items-center">
-                <CardHeader>
+            <>
+                <CardHeader className="text-center">
                     <CardTitle className="font-headline text-3xl">Smart Crops Suggestions</CardTitle>
                     <CardDescription>Get crop suggestions based on your soil and weather data</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="text-center">
                     <Button onClick={getCultivationData} size="lg">
                         <MapPin className="mr-2 h-5 w-5" />
                         Check My Location
                     </Button>
                 </CardContent>
-            </div>
+            </>
         );
     }
   }
 
   return (
     <div className="flex min-h-full w-full flex-col items-center justify-center p-4">
-        <Card className="max-w-4xl w-full animate-in fade-in-50 duration-700">
+        <Card className="w-full max-w-4xl animate-in fade-in-50 duration-700">
             {renderContent()}
         </Card>
     </div>
   );
 }
+
+    
