@@ -74,7 +74,7 @@ export default function DrFarmerPage() {
 
   return (
     <div className="flex flex-col h-full w-full">
-        <header className="border-b p-4">
+        <header className="border-b p-4 flex-shrink-0">
           <div className="flex items-center gap-2">
             <Sparkles className="h-7 w-7 text-primary" />
             <div>
@@ -84,8 +84,8 @@ export default function DrFarmerPage() {
           </div>
         </header>
 
-        <main className="flex-grow p-0 flex flex-col">
-            <ScrollArea className="flex-grow">
+        <main className="flex-grow overflow-y-auto">
+            <ScrollArea className="h-full">
                 <div className="p-6 space-y-6" ref={scrollAreaViewportRef}>
                     {messages.length === 0 && !isLoading && (
                         <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground pt-16">
@@ -142,28 +142,28 @@ export default function DrFarmerPage() {
                     )}
                 </div>
             </ScrollArea>
-
-            <div className="p-4 border-t bg-muted/50">
-                <form onSubmit={handleSubmit} className="flex items-center gap-3 max-w-2xl mx-auto w-full">
-                <Textarea
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    placeholder="Type your question for Dr. Farmer..."
-                    className="flex-grow resize-none rounded-full"
-                    rows={1}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                            e.preventDefault();
-                            handleSubmit(e as unknown as React.FormEvent);
-                        }
-                    }}
-                />
-                <Button type="submit" disabled={isLoading || !input.trim()} size="icon" className="rounded-full flex-shrink-0">
-                    <Send className="h-5 w-5" />
-                </Button>
-                </form>
-            </div>
         </main>
+
+        <footer className="p-4 border-t bg-muted/50 flex-shrink-0">
+            <form onSubmit={handleSubmit} className="flex items-center gap-3 max-w-2xl mx-auto w-full">
+            <Textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Type your question for Dr. Farmer..."
+                className="flex-grow resize-none rounded-full"
+                rows={1}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSubmit(e as unknown as React.FormEvent);
+                    }
+                }}
+            />
+            <Button type="submit" disabled={isLoading || !input.trim()} size="icon" className="rounded-full flex-shrink-0">
+                <Send className="h-5 w-5" />
+            </Button>
+            </form>
+        </footer>
     </div>
   );
 }
