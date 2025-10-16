@@ -300,8 +300,8 @@ export default function SoilDetailsPage() {
   }
 
   return (
-    <div className="container mx-auto p-4 sm:p-8 flex items-center justify-center min-h-full">
-        <Card className="max-w-4xl w-full mx-auto my-8 animate-in fade-in-50 duration-700">
+    <div className="flex min-h-full w-full flex-col items-center justify-center p-4">
+        <Card className="max-w-4xl w-full animate-in fade-in-50 duration-700">
             {renderContent()}
         </Card>
     </div>
