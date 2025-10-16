@@ -10,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
+import { cultivationAdvisorAction } from '@/app/actions';
+import { type CultivationAdvisorOutput } from '@/ai/flows/cultivation-advisor';
 
 type SoilData = {
   properties: {
@@ -30,11 +32,6 @@ type WeatherData = {
   };
 };
 
-type CropSuggestion = {
-    crops: string[];
-    reason: string;
-};
-
 async function fetchSoilDetails(lat: number, lon: number): Promise<SoilData> {
   const response = await fetch(`https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${lon}&lat=${lat}&property=phh2o&property=ocd&property=clay&property=sand&property=silt&property=nitrogen&depth=0-5cm&value=mean`);
   if (!response.ok) {
@@ -51,51 +48,11 @@ async function fetchWeatherDetails(lat: number, lon: number): Promise<WeatherDat
     return response.json();
 }
 
-function suggestCrops(ph: number, temp: number, humidity: number, rain: number): CropSuggestion {
-  let crops: string[] = [];
-  let reason = "";
-
-  if (ph < 5.5) {
-    reason += "Soil is acidic. ";
-  } else if (ph >= 5.5 && ph <= 7.5) {
-    reason += "Soil is neutral and fertile. ";
-  } else {
-    reason += "Soil is alkaline. ";
-  }
-
-  if (temp >= 20 && temp <= 32 && humidity >= 50 && rain >= 50) {
-    crops = ["Rice 🌾", "Tomato 🍅", "Maize 🌽", "Banana 🍌"];
-    reason += "Warm and humid climate favors rice, maize, and vegetables.";
-  } 
-  else if (temp < 20 && humidity < 50) {
-    crops = ["Wheat 🌾", "Barley 🌿", "Mustard 🌻"];
-    reason += "Cool and dry weather suits wheat and mustard.";
-  } 
-  else if (temp > 30 && ph > 7.5) {
-    crops = ["Cotton 👕", "Millet 🌾", "Pulses 🫘"];
-    reason += "Hot and dry with alkaline soil suits cotton and pulses.";
-  } 
-  else if (rain < 40 && humidity < 50) {
-    crops = ["Groundnut 🥜", "Sunflower 🌻", "Bajra 🌾"];
-    reason += "Low rainfall region favors drought-tolerant crops.";
-  } 
-  else if (ph < 6 && humidity > 60) {
-    crops = ["Tea 🍃", "Potato 🥔", "Pineapple 🍍"];
-    reason += "Acidic soil and humid weather suit tea and potatoes.";
-  } 
-  else {
-    crops = ["Sugarcane 🍬", "Sorghum 🌾", "Soybean 🌱"];
-    reason += "Moderate climate — balanced soil good for sugarcane or soybean.";
-  }
-
-  return { crops, reason };
-}
-
 export default function SoilDetailsPage() {
   const [status, setStatus] = useState<'initial' | 'fetching-location' | 'fetching-data' | 'success' | 'error'>('initial');
   const [soilData, setSoilData] = useState<SoilData | null>(null);
   const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
-  const [suggestions, setSuggestions] = useState<CropSuggestion | null>(null);
+  const [suggestions, setSuggestions] = useState<CultivationAdvisorOutput | null>(null);
   const [location, setLocation] = useState<{lat: number, lon: number} | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { user, isLoaded } = useAuth();
@@ -129,7 +86,7 @@ export default function SoilDetailsPage() {
             fetchSoilDetails(latitude, longitude),
             fetchWeatherDetails(latitude, longitude)
         ])
-          .then(([soil, weather]) => {
+          .then(async ([soil, weather]) => {
             setSoilData(soil);
             setWeatherData(weather);
 
@@ -138,9 +95,15 @@ export default function SoilDetailsPage() {
             const precipitation = weather.current.precipitation ?? 0;
             const humidity = weather.current.relative_humidity_2m ?? 50;
             
-            const cropSuggestions = suggestCrops(ph, temperature, humidity, precipitation);
-            setSuggestions(cropSuggestions);
-            setStatus('success');
+            const suggestionResult = await cultivationAdvisorAction({ ph, temperature, precipitation, humidity });
+
+            if (suggestionResult.success) {
+              setSuggestions(suggestionResult.data);
+              setStatus('success');
+            } else {
+              setError(suggestionResult.error);
+              setStatus('error');
+            }
           })
           .catch(err => {
             setError('Failed to fetch soil or weather details. Please try again.');
@@ -183,7 +146,7 @@ export default function SoilDetailsPage() {
       case 'fetching-location':
         return renderLoadingState("Getting your location...", "Please wait while we access your device's coordinates.");
       case 'fetching-data':
-        return renderLoadingState("Fetching environmental data...", "Contacting soil and weather databases.");
+        return renderLoadingState("Fetching environmental data...", "Contacting soil and weather databases and consulting with our AI advisor.");
       case 'error':
         return (
           <div className="p-4 min-h-[400px] flex items-center justify-center">
@@ -216,11 +179,11 @@ export default function SoilDetailsPage() {
           );
 
           return (
-            <>
+            <div className="w-full">
               <CardHeader>
                 <CardTitle className="font-headline text-3xl">Smart Crops Suggestions</CardTitle>
                 <CardDescription>
-                  Analysis for your location: {location?.lat.toFixed(3)}, {location?.lon.toFixed(3)}
+                  AI-powered analysis for your location: {location?.lat.toFixed(3)}, {location?.lon.toFixed(3)}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-8">
@@ -231,14 +194,16 @@ export default function SoilDetailsPage() {
                         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             {suggestions.crops.map((crop, index) => (
                                 <div key={index} className='p-4 bg-primary/10 rounded-lg text-center'>
-                                    <p className='font-bold text-lg text-primary/90'>{crop}</p>
+                                    <p className='font-bold text-lg text-primary/90'>{crop.name}</p>
                                 </div>
                             ))}
                         </div>
-                        <div className='mt-4 p-4 bg-muted rounded-lg border'>
-                            <p className='font-semibold flex items-center text-md'>Reasoning</p>
-                            <p className='text-sm text-foreground/80 mt-2'>{suggestions.reason}</p>
-                        </div>
+                        {suggestions.crops.map((crop, index) => (
+                          <div key={index} className='mt-4 p-4 bg-muted rounded-lg border'>
+                              <p className='font-semibold flex items-center text-md'>{crop.name} Reasoning</p>
+                              <p className='text-sm text-foreground/80 mt-2'>{crop.reason}</p>
+                          </div>
+                        ))}
                     </div>
                 ) : (
                   <Alert>
@@ -276,36 +241,34 @@ export default function SoilDetailsPage() {
                     </Link>
                 </div>
               </CardContent>
-            </>
+            </div>
           );
         }
         return null;
       case 'initial':
       default:
         return (
-            <>
-                <CardHeader className="text-center">
+            <div className="flex flex-col items-center justify-center p-8 text-center min-h-[400px]">
+                <CardHeader className="text-center p-4">
                     <CardTitle className="font-headline text-3xl">Smart Crops Suggestions</CardTitle>
-                    <CardDescription>Get crop suggestions based on your soil and weather data</CardDescription>
+                    <CardDescription>Get AI-powered crop suggestions based on your soil and local weather data.</CardDescription>
                 </CardHeader>
-                <CardContent className="text-center">
+                <CardContent className="text-center p-4">
                     <Button onClick={getCultivationData} size="lg">
                         <MapPin className="mr-2 h-5 w-5" />
-                        Check My Location
+                        Analyze My Location
                     </Button>
                 </CardContent>
-            </>
+            </div>
         );
     }
   }
 
   return (
     <div className="flex min-h-full w-full flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-4xl animate-in fade-in-50 duration-700">
+        <Card className="w-full max-w-4xl animate-in fade-in-50 duration-700 my-8">
             {renderContent()}
         </Card>
     </div>
   );
 }
-
-    
