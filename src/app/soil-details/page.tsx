@@ -2,94 +2,53 @@
 "use client";
 
 import { useState } from 'react';
-import { LoaderCircle, MapPin, Sparkles, Sprout, Sun, CloudRain } from 'lucide-react';
+import { LoaderCircle, MapPin, Sparkles, Sprout, Sun, CloudRain, Droplets } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { suggestCropsWithWeatherAction } from '@/app/actions';
-import { type SuggestCropsWithWeatherOutput } from '@/ai/flows/suggest-crops-with-weather';
+import { cultivationAdvisorAction } from '@/app/actions';
+import { type CultivationAdvisorOutput } from '@/ai/flows/cultivation-advisor';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 type SoilData = {
   properties: {
-    [key: string]: {
-      M: {
-        sl1: {
-          mean: number;
-        }
-      }
-    }
+    phh2o: { M: { sl1: { mean: number } } },
+    ocd: { M: { sl1: { mean: number } } },
   }
 };
-
 
 type WeatherData = {
   current: {
     temperature_2m: number;
     precipitation: number;
+    relative_humidity_2m: number;
   };
 };
 
 async function fetchSoilDetails(lat: number, lon: number): Promise<SoilData> {
-  const response = await fetch(`https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${lon}&lat=${lat}&property=clay&property=sand&property=silt&property=phh2o&property=nitrogen&depth=0-5cm&value=mean&value=uncertainty`);
+  const response = await fetch(`https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${lon}&lat=${lat}&property=phh2o&property=ocd&depth=0-5cm&value=mean`);
   if (!response.ok) {
     throw new Error('Failed to fetch soil data');
   }
-  const data = await response.json();
-  return data;
+  return response.json();
 }
 
 async function fetchWeatherDetails(lat: number, lon: number): Promise<WeatherData> {
-    const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation`);
+    const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,relative_humidity_2m`);
     if (!response.ok) {
         throw new Error('Failed to fetch weather data');
     }
     return response.json();
 }
 
-const SoilTextureTriangle = ({ sand, silt, clay }: { sand: number, silt: number, clay: number }) => {
-    const total = sand + silt + clay;
-    if (total === 0) {
-      return (
-        <div className="relative w-full aspect-square max-w-[200px] mx-auto mt-4">
-            <svg viewBox="0 0 100 100" className="w-full h-full">
-                <polygon points="5,95 50,5 95,95" fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth="1" />
-                <text x="50" y="99" textAnchor="middle" fontSize="5" fill="hsl(var(--muted-foreground))">Sand %</text>
-                <text x="3" y="5" textAnchor="start" transform="rotate(-60 5 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Clay %</text>
-                <text x="97" y="5" textAnchor="end" transform="rotate(60 95 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Silt %</text>
-            </svg>
-        </div>
-      );
-    }
-    
-    // Position the dot based on clay and sand percentages.
-    const sandP = (sand / total) * 100;
-    const clayP = (clay / total) * 100;
-    
-    const x = 5 + (sandP * 0.9);
-    const y = 95 - (clayP * 0.9);
-
-    return (
-        <div className="relative w-full aspect-square max-w-[200px] mx-auto mt-4">
-            <svg viewBox="0 0 100 100" className="w-full h-full">
-                <polygon points="5,95 50,5 95,95" fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth="1" />
-                <text x="50" y="99" textAnchor="middle" fontSize="5" fill="hsl(var(--muted-foreground))">Sand %</text>
-                <text x="3" y="5" textAnchor="start" transform="rotate(-60 5 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Clay %</text>
-                <text x="97" y="5" textAnchor="end" transform="rotate(60 95 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Silt %</text>
-                <circle cx={x} cy={y} r="2" fill="hsl(var(--primary))" />
-            </svg>
-        </div>
-    );
-};
-
 export default function SoilDetailsPage() {
   const [status, setStatus] = useState<'idle' | 'fetching-location' | 'fetching-data' | 'fetching-suggestions' | 'success' | 'error'>('idle');
   const [soilData, setSoilData] = useState<SoilData | null>(null);
   const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
-  const [suggestions, setSuggestions] = useState<SuggestCropsWithWeatherOutput | null>(null);
+  const [suggestions, setSuggestions] = useState<CultivationAdvisorOutput | null>(null);
+  const [location, setLocation] = useState<{lat: number, lon: number} | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const getSoilAndWeatherData = () => {
+  const getCultivationData = () => {
     setStatus('fetching-location');
     setError(null);
     setSoilData(null);
@@ -105,6 +64,7 @@ export default function SoilDetailsPage() {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
+        setLocation({ lat: latitude, lon: longitude });
         setStatus('fetching-data');
         Promise.all([
             fetchSoilDetails(latitude, longitude),
@@ -115,34 +75,29 @@ export default function SoilDetailsPage() {
             setWeatherData(weather);
             setStatus('fetching-suggestions');
             
-            const clay = soil.properties.clay?.M.sl1.mean / 10 ?? 0;
-            const sand = soil.properties.sand?.M.sl1.mean / 10 ?? 0;
-            const silt = soil.properties.silt?.M.sl1.mean / 10 ?? 0;
-            const ph = soil.properties.phh2o?.M.sl1.mean / 10 ?? 0;
-            const nitrogen = soil.properties.nitrogen?.M.sl1.mean ?? 0;
-            const month = new Date().toLocaleString('default', { month: 'long' });
-            const temperature = weather?.current?.temperature_2m ?? 0;
+            const ph = soil.properties.phh2o?.M.sl1.mean / 10 ?? 7.0;
+            const organicCarbon = soil.properties.ocd?.M.sl1.mean / 10 ?? 1.0;
+            const temperature = weather?.current?.temperature_2m ?? 25;
             const precipitation = weather?.current?.precipitation ?? 0;
+            const humidity = weather?.current?.relative_humidity_2m ?? 50;
 
             try {
-              const suggestionResult = await suggestCropsWithWeatherAction({ 
-                  clay: isNaN(clay) ? 0 : clay,
-                  sand: isNaN(sand) ? 0 : sand,
-                  silt: isNaN(silt) ? 0 : silt,
-                  ph: isNaN(ph) ? 0 : ph,
-                  nitrogen: isNaN(nitrogen) ? 0 : nitrogen,
-                  month,
-                  temperature: isNaN(temperature) ? 0 : temperature,
-                  precipitation: isNaN(precipitation) ? 0 : precipitation
+              const suggestionResult = await cultivationAdvisorAction({ 
+                  ph,
+                  organicCarbon,
+                  temperature,
+                  precipitation,
+                  humidity
               });
+
               if(suggestionResult.success) {
                   setSuggestions(suggestionResult.data);
               } else {
-                  setError("Could not fetch crop suggestions, but here is the soil and weather data.");
+                  setError("Could not fetch crop suggestions, but here is the environmental data.");
               }
             } catch (suggestionError) {
               console.error("Suggestion fetching failed:", suggestionError);
-              setError("AI suggestions failed, but here is the soil and weather data.");
+              setError("AI suggestions failed, but here is the environmental data.");
             } finally {
               setStatus('success');
             }
@@ -180,13 +135,13 @@ export default function SoilDetailsPage() {
         return (
           <div className="text-center">
             <CardHeader>
-              <CardTitle className="font-headline text-3xl">Analyze Your Environment</CardTitle>
-              <CardDescription>Get soil and weather data plus AI-powered crop suggestions for your current location.</CardDescription>
+              <CardTitle className="font-headline text-3xl">🌾 Smart Cultivation Advisor</CardTitle>
+              <CardDescription>Get AI-powered crop suggestions based on your local soil and weather.</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button size="lg" onClick={getSoilAndWeatherData}>
+              <Button size="lg" onClick={getCultivationData}>
                 <MapPin className="mr-2 h-5 w-5" />
-                Scan My Location
+                Check My Location
               </Button>
             </CardContent>
           </div>
@@ -204,43 +159,47 @@ export default function SoilDetailsPage() {
               <AlertTitle>Error</AlertTitle>
               <AlertDescription>
                 {error}
-                <Button variant="link" onClick={getSoilAndWeatherData} className="p-0 h-auto mt-2">Try again</Button>
+                <Button variant="link" onClick={getCultivationData} className="p-0 h-auto mt-2">Try again</Button>
               </AlertDescription>
             </Alert>
           </div>
         );
       case 'success':
         if (soilData && weatherData) {
-            const clay = soilData.properties.clay?.M.sl1.mean / 10 ?? 0;
-            const sand = soilData.properties.sand?.M.sl1.mean / 10 ?? 0;
-            const silt = soilData.properties.silt?.M.sl1.mean / 10 ?? 0;
-            const ph = soilData.properties.phh2o?.M.sl1.mean / 10 ?? 0;
-            const nitrogen = soilData.properties.nitrogen?.M.sl1.mean ?? 0;
+            const ph = soilData.properties.phh2o?.M.sl1.mean / 10 ?? 7.0;
+            const organicCarbon = soilData.properties.ocd?.M.sl1.mean / 10 ?? 1.0;
             const temperature = weatherData.current.temperature_2m;
             const precipitation = weatherData.current.precipitation;
-
+            const humidity = weatherData.current.relative_humidity_2m;
 
           return (
             <div className="w-full">
               <CardHeader>
-                <CardTitle className="font-headline text-3xl">Environmental Analysis</CardTitle>
-                <CardDescription>Soil and weather data for your location, with AI-powered suggestions.</CardDescription>
+                <CardTitle className="font-headline text-3xl">Cultivation Report</CardTitle>
+                <CardDescription>
+                  Analysis for your location: {location?.lat.toFixed(3)}, {location?.lon.toFixed(3)}
+                </CardDescription>
               </CardHeader>
               <CardContent className="grid lg:grid-cols-2 gap-8">
                 <div className="space-y-6">
                     <Card>
                         <CardHeader>
-                            <CardTitle className='text-xl text-primary'>Current Weather</CardTitle>
+                            <CardTitle className='text-xl text-primary'>🌦️ Current Weather</CardTitle>
                         </CardHeader>
-                        <CardContent className='flex justify-around items-center'>
-                            <div className='text-center'>
+                        <CardContent className='grid grid-cols-3 gap-2 text-center'>
+                            <div>
                                 <Sun className='h-8 w-8 text-amber-500 mx-auto mb-1' />
-                                <p className='font-bold text-lg'>{temperature}°C</p>
+                                <p className='font-bold text-lg'>{temperature.toFixed(1)}°C</p>
                                 <p className='text-sm text-muted-foreground'>Temperature</p>
                             </div>
-                            <div className='text-center'>
+                            <div>
+                                <Droplets className='h-8 w-8 text-cyan-500 mx-auto mb-1' />
+                                <p className='font-bold text-lg'>{humidity.toFixed(0)}%</p>
+                                <p className='text-sm text-muted-foreground'>Humidity</p>
+                            </div>
+                            <div>
                                 <CloudRain className='h-8 w-8 text-sky-500 mx-auto mb-1' />
-                                <p className='font-bold text-lg'>{precipitation} mm</p>
+                                <p className='font-bold text-lg'>{precipitation.toFixed(1)} mm</p>
                                 <p className='text-sm text-muted-foreground'>Precipitation</p>
                             </div>
                         </CardContent>
@@ -248,31 +207,17 @@ export default function SoilDetailsPage() {
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className='text-xl text-primary'>Soil Composition (0-5cm)</CardTitle>
+                            <CardTitle className='text-xl text-primary'>🧪 Soil Data (Surface)</CardTitle>
                         </CardHeader>
-                        <CardContent className="space-y-4">
+                        <CardContent className="grid grid-cols-2 gap-4 text-center">
                             <div>
-                                <div className="flex justify-between items-center mb-1">
-                                <span className="font-semibold text-muted-foreground">pH Level:</span>
-                                <span>{ph.toFixed(1)}</span>
-                                </div>
-                                <Progress value={(ph / 14) * 100} className="h-2" />
+                                <p className="font-bold text-lg">{ph.toFixed(2)}</p>
+                                <p className="text-sm text-muted-foreground">Soil pH</p>
                             </div>
-                            
-                            <div className="flex justify-between">
-                                <span className="font-semibold text-muted-foreground">Nitrogen (cg/kg):</span>
-                                <span>{nitrogen.toFixed(1)}</span>
+                             <div>
+                                <p className="font-bold text-lg">{organicCarbon.toFixed(2)}</p>
+                                <p className="text-sm text-muted-foreground">Organic Carbon (g/kg)</p>
                             </div>
-
-                            <div className="space-y-2 pt-4">
-                                <div className="flex justify-between items-center"><span>Clay</span> <span className="font-medium">{clay.toFixed(1)}%</span></div>
-                                <Progress value={clay} className="h-2" />
-                                <div className="flex justify-between items-center"><span>Sand</span> <span className="font-medium">{sand.toFixed(1)}%</span></div>
-                                <Progress value={sand} className="h-2" />
-                                <div className="flex justify-between items-center"><span>Silt</span> <span className="font-medium">{silt.toFixed(1)}%</span></div>
-                                <Progress value={silt} className="h-2" />
-                            </div>
-                            <SoilTextureTriangle sand={sand} silt={silt} clay={clay} />
                         </CardContent>
                     </Card>
                 </div>
@@ -283,7 +228,7 @@ export default function SoilDetailsPage() {
                         <CardHeader>
                             <CardTitle className="text-xl text-primary flex items-center">
                                 <Sparkles className="h-5 w-5 mr-2" />
-                                AI Crop Suggestions
+                                Recommended Crops
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
@@ -303,7 +248,7 @@ export default function SoilDetailsPage() {
                     </Alert>
                   )
                 )}
-                 <Button variant="outline" onClick={getSoilAndWeatherData} className="w-full">
+                 <Button variant="outline" onClick={getCultivationData} className="w-full">
                   Refresh Data
                 </Button>
                 </div>
@@ -312,7 +257,6 @@ export default function SoilDetailsPage() {
           );
         }
         return null;
-        
       default:
         return null;
     }
@@ -320,11 +264,9 @@ export default function SoilDetailsPage() {
 
   return (
     <div className="container mx-auto p-4 sm:p-8">
-        <Card className="max-w-6xl mx-auto my-8 animate-in fade-in-50 duration-700">
+        <Card className="max-w-4xl mx-auto my-8 animate-in fade-in-50 duration-700">
             {renderContent()}
         </Card>
     </div>
   );
 }
-
-    

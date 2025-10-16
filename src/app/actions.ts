@@ -4,7 +4,7 @@ import { identifyPlantFromImage, type IdentifyPlantFromImageOutput } from '@/ai/
 import { fetchDetailedPlantInformation, type FetchDetailedPlantInformationInput, type FetchDetailedPlantInformationOutput } from '@/ai/flows/fetch-detailed-plant-information';
 import { diagnosePlant, type DiagnosePlantInput, type DiagnosePlantOutput } from '@/ai/flows/diagnose-plant';
 import { suggestCrops, type SuggestCropsInput, type SuggestCropsOutput } from '@/ai/flows/suggest-crops';
-import { suggestCropsWithWeather, type SuggestCropsWithWeatherInput, type SuggestCropsWithWeatherOutput } from '@/ai/flows/suggest-crops-with-weather';
+import { cultivationAdvisor, type CultivationAdvisorInput, type CultivationAdvisorOutput } from '@/ai/flows/cultivation-advisor';
 
 
 export async function identifyPlantAction(
@@ -74,15 +74,15 @@ export async function suggestCropsAction(
   }
 }
 
-export async function suggestCropsWithWeatherAction(
-  input: SuggestCropsWithWeatherInput
-): Promise<{ success: true; data: SuggestCropsWithWeatherOutput } | { success: false; error: string }> {
+export async function cultivationAdvisorAction(
+  input: CultivationAdvisorInput
+): Promise<{ success: true; data: CultivationAdvisorOutput } | { success: false; error: string }> {
   try {
-    const result = await suggestCropsWithWeather(input);
+    const result = await cultivationAdvisor(input);
     return { success: true, data: result };
   } catch (e) {
-    console.error('Suggest Crops Error:', e);
-    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred while suggesting crops.';
+    console.error('Cultivation Advisor Error:', e);
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred while getting advice.';
     return { success: false, error: errorMessage };
   }
 }
