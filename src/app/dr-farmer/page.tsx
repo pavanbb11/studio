@@ -2,11 +2,12 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { LoaderCircle, Send, MessageSquare, User, Sparkles } from 'lucide-react';
+import { LoaderCircle, Send, MessageSquare, User, Sparkles, ArrowLeft } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { askDrFarmerAction } from '@/app/actions';
@@ -77,15 +78,22 @@ export default function DrFarmerPage() {
   return (
     <div className="flex flex-col h-screen w-full bg-muted/20">
         <header className="border-b p-4 flex-shrink-0 bg-background shadow-sm">
-          <div className="flex items-center gap-3 max-w-4xl mx-auto">
-            <Avatar className="w-10 h-10 border-2 border-primary">
-                <AvatarFallback className="bg-primary/10 text-primary">
-                    <Sparkles className="w-5 h-5" />
-                </AvatarFallback>
-            </Avatar>
-            <div>
-              <h1 className="font-headline text-2xl font-bold text-primary">Dr. Farmer</h1>
-              <p className="text-sm text-muted-foreground">Your AI farming assistant</p>
+          <div className="flex items-center justify-between gap-3 max-w-4xl mx-auto">
+            <div className="flex items-center gap-3">
+              <Link href="/" passHref>
+                <Button variant="ghost" size="icon">
+                  <ArrowLeft className="w-5 h-5" />
+                </Button>
+              </Link>
+              <Avatar className="w-10 h-10 border-2 border-primary">
+                  <AvatarFallback className="bg-primary/10 text-primary">
+                      <Sparkles className="w-5 h-5" />
+                  </AvatarFallback>
+              </Avatar>
+              <div>
+                <h1 className="font-headline text-2xl font-bold text-primary">Dr. Farmer</h1>
+                <p className="text-sm text-muted-foreground">Your AI farming assistant</p>
+              </div>
             </div>
           </div>
         </header>
