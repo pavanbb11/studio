@@ -1,10 +1,12 @@
+
 "use client";
 
-import { useState } from 'react';
-import { LoaderCircle, MapPin, Sparkles, Sprout, Sun, CloudRain, Droplets, FlaskConical, Thermometer } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { LoaderCircle, MapPin, Sparkles, Sprout, Sun, CloudRain, Droplets, FlaskConical, Thermometer, Leaf, Percent, Wind } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 
 type SoilData = {
   properties: {
@@ -80,7 +82,6 @@ function suggestCrops(ph: number, temp: number, humidity: number, rain: number):
     return { crops, reason };
 }
 
-
 export default function SoilDetailsPage() {
   const [status, setStatus] = useState<'initial' | 'fetching-location' | 'fetching-data' | 'success' | 'error'>('initial');
   const [soilData, setSoilData] = useState<SoilData | null>(null);
@@ -89,7 +90,6 @@ export default function SoilDetailsPage() {
   const [location, setLocation] = useState<{lat: number, lon: number} | null>(null);
   const [error, setError] = useState<string | null>(null);
   
-
   const getCultivationData = () => {
     setStatus('fetching-location');
     setError(null);
@@ -144,36 +144,6 @@ export default function SoilDetailsPage() {
     );
   };
 
-  const SoilTextureTriangle = ({ sand, silt, clay }: { sand: number; silt: number; clay: number }) => {
-    const total = sand + silt + clay;
-    if (total === 0) {
-      return (
-        <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
-          Not enough data for texture analysis.
-        </div>
-      );
-    }
-  
-    const sandP = (sand / total);
-    const siltP = (silt / total);
-    const clayP = (clay / total);
-  
-    const x = 50 + siltP * 50 - sandP * 50;
-    const y = 86.6 - clayP * 86.6;
-  
-    return (
-        <div className='relative w-full max-w-[250px] mx-auto'>
-            <svg viewBox="0 0 100 90" className="w-full h-auto">
-                <polygon points="50,0 100,86.6 0,86.6" fill="hsl(var(--muted))" stroke="hsl(var(--border))" />
-                <text x="50" y="90" textAnchor="middle" fontSize="5" fill="hsl(var(--muted-foreground))">Sand %</text>
-                <text x="3" y="5" textAnchor="start" transform="rotate(-60 5 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Clay %</text>
-                <text x="97" y="5" textAnchor="end" transform="rotate(60 95 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Silt %</text>
-                {total > 0 && !isNaN(x) && !isNaN(y) && <circle cx={x} cy={y} r="2" fill="hsl(var(--primary))" />}
-            </svg>
-        </div>
-    );
-  };
-  
   const renderLoadingState = (title: string, description: string) => (
     <div className="flex flex-col items-center justify-center p-8 text-center min-h-[400px]">
       <LoaderCircle className="h-10 w-10 animate-spin text-primary mb-4" />
@@ -205,13 +175,19 @@ export default function SoilDetailsPage() {
           const ph = (soilData.properties.phh2o?.M?.sl1?.mean ?? 70) / 10;
           const organicCarbon = (soilData.properties.ocd?.M?.sl1?.mean ?? 0) / 10;
           const nitrogen = (soilData.properties.nitrogen?.M?.sl1?.mean ?? 0) / 100;
-          const sand = soilData.properties.sand?.M?.sl1?.mean ?? 0;
-          const silt = soilData.properties.silt?.M?.sl1?.mean ?? 0;
-          const clay = soilData.properties.clay?.M?.sl1?.mean ?? 0;
-          
           const temperature = weatherData.current.temperature_2m;
           const precipitation = weatherData.current.precipitation;
           const humidity = weatherData.current.relative_humidity_2m;
+
+          const DataPoint = ({ icon, label, value, unit }: { icon: React.ReactNode, label: string, value: string | number, unit?: string }) => (
+            <div className="flex items-center gap-4 p-4 bg-muted/50 rounded-lg">
+                <div className="p-2 bg-primary/10 rounded-lg">{icon}</div>
+                <div>
+                    <p className="text-sm text-muted-foreground">{label}</p>
+                    <p className="text-lg font-bold text-foreground">{value} {unit}</p>
+                </div>
+            </div>
+          );
 
           return (
             <div className="w-full">
@@ -221,90 +197,51 @@ export default function SoilDetailsPage() {
                   Analysis for your location: {location?.lat.toFixed(3)}, {location?.lon.toFixed(3)}
                 </CardDescription>
               </CardHeader>
-              <CardContent className="grid lg:grid-cols-2 gap-8">
-                <div className="space-y-6">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className='text-xl text-primary flex items-center'><Sun className="mr-2 h-5 w-5 text-amber-500" /> Current Weather</CardTitle>
-                        </CardHeader>
-                        <CardContent className='grid grid-cols-3 gap-6 text-center'>
-                             <div className="space-y-1">
-                                <Thermometer className='mx-auto h-6 w-6 mb-1 text-red-500' />
-                                <p className='font-bold text-lg'>{temperature.toFixed(1)}°C</p>
-                                <p className='text-sm text-muted-foreground'>Temperature</p>
-                            </div>
-                            <div className="space-y-1">
-                                <Droplets className='mx-auto h-6 w-6 mb-1 text-blue-500' />
-                                <p className='font-bold text-lg'>{humidity.toFixed(0)}%</p>
-                                <p className='text-sm text-muted-foreground'>Humidity</p>
-                            </div>
-                            <div className="space-y-1">
-                                <CloudRain className='mx-auto h-6 w-6 mb-1 text-gray-500' />
-                                <p className='font-bold text-lg'>{precipitation.toFixed(1)} mm</p>
-                                <p className='text-sm text-muted-foreground'>Rainfall</p>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className='text-xl text-primary flex items-center'><FlaskConical className="mr-2 h-5 w-5 text-indigo-500" /> Soil Data (Surface)</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-3 gap-4 text-center">
-                            <div>
-                                <p className="font-bold text-lg">{ph.toFixed(2)}</p>
-                                <p className="text-sm text-muted-foreground">pH</p>
-                            </div>
-                             <div>
-                                <p className="font-bold text-lg">{nitrogen.toFixed(2)}</p>
-                                <p className="text-sm text-muted-foreground">Nitrogen (g/kg)</p>
-                            </div>
-                            <div>
-                                <p className="font-bold text-lg">{organicCarbon.toFixed(2)}</p>
-                                <p className="text-sm text-muted-foreground">Organic Carbon (g/kg)</p>
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className='text-xl text-primary'>Soil Texture</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                           <SoilTextureTriangle sand={sand} silt={silt} clay={clay} />
-                        </CardContent>
-                    </Card>
-                </div>
-                
-                <div className="space-y-6">
+              <CardContent className="space-y-8">
+                {/* Recommended Crops */}
                 {suggestions && suggestions.crops.length > 0 ? (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-xl text-primary flex items-center">
-                                <Sparkles className="h-5 w-5 mr-2" />
-                                Recommended Crops
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
+                    <div>
+                        <h3 className="text-xl font-headline font-semibold text-primary mb-4 flex items-center"><Sparkles className="h-5 w-5 mr-2" />Recommended Crops</h3>
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             {suggestions.crops.map((crop, index) => (
-                                <div key={index} className='p-4 bg-muted/50 rounded-lg border'>
-                                    <p className='font-semibold flex items-center text-lg'><Sprout className='h-5 w-5 mr-3 text-primary/80'/>{crop}</p>
+                                <div key={index} className='p-4 bg-primary/10 rounded-lg text-center'>
+                                    <p className='font-bold text-lg text-primary/90'>{crop}</p>
                                 </div>
                             ))}
-                             <div className='p-4 bg-muted/50 rounded-lg border'>
-                                <p className='font-semibold flex items-center text-lg'>Reason</p>
-                                <p className='text-sm text-foreground/80 mt-2'>{suggestions.reason}</p>
-                            </div>
-                        </CardContent>
-                    </Card>
+                        </div>
+                        <div className='mt-4 p-4 bg-muted rounded-lg border'>
+                            <p className='font-semibold flex items-center text-md'>Reasoning</p>
+                            <p className='text-sm text-foreground/80 mt-2'>{suggestions.reason}</p>
+                        </div>
+                    </div>
                 ) : (
                   <Alert>
                       <AlertTitle>No Suggestions Available</AlertTitle>
                       <AlertDescription>Could not generate crop suggestions at this time.</AlertDescription>
                   </Alert>
                 )}
-                 <Button variant="outline" onClick={getCultivationData} className="w-full">
-                  Refresh Data
-                </Button>
+                
+                <Separator />
+
+                {/* Environmental Data */}
+                <div>
+                    <h3 className="text-xl font-headline font-semibold text-primary mb-4">Environmental Data</h3>
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <DataPoint icon={<Thermometer className="h-6 w-6 text-red-500" />} label="Temperature" value={temperature.toFixed(1)} unit="°C" />
+                        <DataPoint icon={<Droplets className="h-6 w-6 text-blue-500" />} label="Humidity" value={humidity.toFixed(0)} unit="%" />
+                        <DataPoint icon={<CloudRain className="h-6 w-6 text-gray-500" />} label="Rainfall" value={precipitation.toFixed(1)} unit="mm" />
+                        <DataPoint icon={<FlaskConical className="h-6 w-6 text-indigo-500" />} label="Soil pH" value={ph.toFixed(2)} />
+                        <DataPoint icon={<Leaf className="h-6 w-6 text-green-600" />} label="Nitrogen" value={nitrogen.toFixed(2)} unit="g/kg" />
+                        <DataPoint icon={<Wind className="h-6 w-6 text-slate-500" />} label="Organic Carbon" value={organicCarbon.toFixed(2)} unit="g/kg" />
+                    </div>
+                </div>
+
+                <Separator />
+
+                <div className="text-center">
+                    <Button variant="outline" onClick={getCultivationData} size="lg">
+                        Refresh Data
+                    </Button>
                 </div>
               </CardContent>
             </div>
@@ -338,3 +275,5 @@ export default function SoilDetailsPage() {
     </div>
   );
 }
+
+    
