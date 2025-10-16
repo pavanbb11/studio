@@ -27,7 +27,7 @@ type SoilData = {
 type WeatherData = {
   data_day: {
     temperature_mean: number[];
-    precipitation_sum: number[];
+    precipitation_sum?: number[];
     relativehumidity_mean: number[];
   };
 };
@@ -93,7 +93,7 @@ export default function SoilDetailsPage() {
 
             const ph = (soil.properties.phh2o?.M?.sl1?.mean ?? 70) / 10;
             const temperature = weather.data_day.temperature_mean[0] ?? 25;
-            const precipitation = weather.data_day.precipitation_sum[0] ?? 0;
+            const precipitation = weather.data_day.precipitation_sum?.[0] ?? 0;
             const humidity = weather.data_day.relativehumidity_mean[0] ?? 50;
             
             const suggestionResult = await cultivationAdvisorAction({ ph, temperature, precipitation, humidity });
@@ -166,7 +166,7 @@ export default function SoilDetailsPage() {
           const organicCarbon = (soilData.properties.ocd?.M?.sl1?.mean ?? 0) / 10;
           const nitrogen = (soilData.properties.nitrogen?.M?.sl1?.mean ?? 0) / 100;
           const temperature = weatherData.data_day.temperature_mean[0];
-          const precipitation = weatherData.data_day.precipitation_sum[0];
+          const precipitation = weatherData.data_day.precipitation_sum?.[0] ?? 0;
           const humidity = weatherData.data_day.relativehumidity_mean[0];
 
           const DataPoint = ({ icon, label, value, unit }: { icon: React.ReactNode, label: string, value: string | number, unit?: string }) => (
@@ -273,3 +273,5 @@ export default function SoilDetailsPage() {
     </div>
   );
 }
+
+    
