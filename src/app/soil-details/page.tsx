@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from 'react';
-import { LoaderCircle, MapPin, Sparkles, Sprout, Sun, CloudRain, Droplets } from 'lucide-react';
+import { LoaderCircle, MapPin, Sparkles, Sprout, Sun, CloudRain, Droplets, FlaskConical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cultivationAdvisorAction } from '@/app/actions';
@@ -164,8 +164,8 @@ export default function SoilDetailsPage() {
         );
       case 'success':
         if (soilData && weatherData) {
-          const ph = soilData.properties.phh2o?.M?.sl1?.mean / 10 ?? 7.0;
-          const organicCarbon = soilData.properties.ocd?.M?.sl1?.mean / 10 ?? 0;
+          const ph = soilData.properties.phh2o?.M?.sl1?.mean / 10 ?? NaN;
+          const organicCarbon = soilData.properties.ocd?.M?.sl1?.mean / 10 ?? NaN;
           const temperature = weatherData.current.temperature_2m;
           const precipitation = weatherData.current.precipitation;
           const humidity = weatherData.current.relative_humidity_2m;
@@ -182,21 +182,18 @@ export default function SoilDetailsPage() {
                 <div className="space-y-6">
                     <Card>
                         <CardHeader>
-                            <CardTitle className='text-xl text-primary'>🌦️ Current Weather</CardTitle>
+                            <CardTitle className='text-xl text-primary flex items-center'><Sun className="mr-2 h-5 w-5 text-amber-500" /> Current Weather</CardTitle>
                         </CardHeader>
-                        <CardContent className='grid grid-cols-3 gap-2 text-center'>
+                        <CardContent className='grid grid-cols-3 gap-4 text-center'>
                             <div>
-                                <Sun className='h-8 w-8 text-amber-500 mx-auto mb-1' />
                                 <p className='font-bold text-lg'>{temperature.toFixed(1)}°C</p>
                                 <p className='text-sm text-muted-foreground'>Temperature</p>
                             </div>
                             <div>
-                                <Droplets className='h-8 w-8 text-cyan-500 mx-auto mb-1' />
                                 <p className='font-bold text-lg'>{humidity.toFixed(0)}%</p>
                                 <p className='text-sm text-muted-foreground'>Humidity</p>
                             </div>
                             <div>
-                                <CloudRain className='h-8 w-8 text-sky-500 mx-auto mb-1' />
                                 <p className='font-bold text-lg'>{precipitation.toFixed(1)} mm</p>
                                 <p className='text-sm text-muted-foreground'>Rainfall</p>
                             </div>
@@ -205,15 +202,15 @@ export default function SoilDetailsPage() {
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className='text-xl text-primary'>🧪 Soil Data (Surface)</CardTitle>
+                            <CardTitle className='text-xl text-primary flex items-center'><FlaskConical className="mr-2 h-5 w-5 text-indigo-500" /> Soil Data (Surface)</CardTitle>
                         </CardHeader>
                         <CardContent className="grid grid-cols-2 gap-4 text-center">
                             <div>
-                                <p className="font-bold text-lg">{ph.toFixed(2)}</p>
+                                <p className="font-bold text-lg">{!isNaN(ph) ? ph.toFixed(2) : 'N/A'}</p>
                                 <p className="text-sm text-muted-foreground">pH</p>
                             </div>
                             <div>
-                                <p className="font-bold text-lg">{organicCarbon.toFixed(2)}</p>
+                                <p className="font-bold text-lg">{!isNaN(organicCarbon) ? organicCarbon.toFixed(2) : 'N/A'}</p>
                                 <p className="text-sm text-muted-foreground">Organic Carbon (g/kg)</p>
                             </div>
                         </CardContent>
