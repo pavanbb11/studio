@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { LoaderCircle, MapPin, Sparkles, Sprout, Sun, CloudRain, Droplets, FlaskConical, Thermometer, Leaf, Percent, Wind } from 'lucide-react';
+import { LoaderCircle, MapPin, Sparkles, Sun, CloudRain, Droplets, FlaskConical, Thermometer, Leaf, Wind } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,37 +49,43 @@ async function fetchWeatherDetails(lat: number, lon: number): Promise<WeatherDat
 }
 
 function suggestCrops(ph: number, temp: number, humidity: number, rain: number): CropSuggestion {
-    let crops: string[] = [];
-    let reason = "";
+  let crops: string[] = [];
+  let reason = "";
 
-    if (ph < 5.5) {
-        reason += "Soil is acidic. ";
-    } else if (ph >= 5.5 && ph <= 7.5) {
-        reason += "Soil is neutral and fertile. ";
-    } else {
-        reason += "Soil is alkaline. ";
-    }
+  if (ph < 5.5) {
+    reason += "Soil is acidic. ";
+  } else if (ph >= 5.5 && ph <= 7.5) {
+    reason += "Soil is neutral and fertile. ";
+  } else {
+    reason += "Soil is alkaline. ";
+  }
 
-    if (temp >= 20 && temp <= 32 && humidity >= 50 && rain >= 50) {
-        crops = ["Rice 🌾", "Tomato 🍅", "Maize 🌽", "Banana 🍌"];
-        reason += "Warm and humid climate favors rice, maize, and vegetables.";
-    } else if (temp < 20 && humidity < 50) {
-        crops = ["Wheat 🌾", "Barley 🌿", "Mustard 🌻"];
-        reason += "Cool and dry weather suits wheat and mustard.";
-    } else if (temp > 30 && ph > 7.5) {
-        crops = ["Cotton 👕", "Millet 🌾", "Pulses 🫘"];
-        reason += "Hot and dry with alkaline soil suits cotton and pulses.";
-    } else if (rain < 40 && humidity < 50) {
-        crops = ["Groundnut 🥜", "Sunflower 🌻", "Bajra 🌾"];
-        reason += "Low rainfall region favors drought-tolerant crops.";
-    } else if (ph < 6 && humidity > 60) {
-        crops = ["Tea 🍃", "Potato 🥔", "Pineapple 🍍"];
-        reason += "Acidic soil and humid weather suit tea and potatoes.";
-    } else {
-        crops = ["Sugarcane 🍬", "Sorghum 🌾", "Soybean 🌱"];
-        reason += "Moderate climate — balanced soil good for sugarcane or soybean.";
-    }
-    return { crops, reason };
+  if (temp >= 20 && temp <= 32 && humidity >= 50 && rain >= 50) {
+    crops = ["Rice 🌾", "Tomato 🍅", "Maize 🌽", "Banana 🍌"];
+    reason += "Warm and humid climate favors rice, maize, and vegetables.";
+  } 
+  else if (temp < 20 && humidity < 50) {
+    crops = ["Wheat 🌾", "Barley 🌿", "Mustard 🌻"];
+    reason += "Cool and dry weather suits wheat and mustard.";
+  } 
+  else if (temp > 30 && ph > 7.5) {
+    crops = ["Cotton 👕", "Millet 🌾", "Pulses 🫘"];
+    reason += "Hot and dry with alkaline soil suits cotton and pulses.";
+  } 
+  else if (rain < 40 && humidity < 50) {
+    crops = ["Groundnut 🥜", "Sunflower 🌻", "Bajra 🌾"];
+    reason += "Low rainfall region favors drought-tolerant crops.";
+  } 
+  else if (ph < 6 && humidity > 60) {
+    crops = ["Tea 🍃", "Potato 🥔", "Pineapple 🍍"];
+    reason += "Acidic soil and humid weather suit tea and potatoes.";
+  } 
+  else {
+    crops = ["Sugarcane 🍬", "Sorghum 🌾", "Soybean 🌱"];
+    reason += "Moderate climate — balanced soil good for sugarcane or soybean.";
+  }
+
+  return { crops, reason };
 }
 
 export default function SoilDetailsPage() {
@@ -269,7 +275,7 @@ export default function SoilDetailsPage() {
 
   return (
     <div className="container mx-auto p-4 sm:p-8 flex items-center justify-center min-h-full">
-        <Card className="max-w-4xl w-full mx-auto my-8 animate-in fade-in-50 duration-700">
+        <Card className="max-w-4xl w-full mx-auto animate-in fade-in-50 duration-700">
             {renderContent()}
         </Card>
     </div>
