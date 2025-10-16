@@ -25,10 +25,10 @@ type SoilData = {
 };
 
 type WeatherData = {
-  current: {
-    temperature_2m: number;
-    precipitation: number;
-    relative_humidity_2m: number;
+  data_day: {
+    temperature_mean: number[];
+    precipitation_sum: number[];
+    relativehumidity_mean: number[];
   };
 };
 
@@ -41,9 +41,10 @@ async function fetchSoilDetails(lat: number, lon: number): Promise<SoilData> {
 }
 
 async function fetchWeatherDetails(lat: number, lon: number): Promise<WeatherData> {
-    const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,relative_humidity_2m`);
+    const apikey = "p2yB8KOeM3LZdzPI";
+    const response = await fetch(`https://my.meteoblue.com/packages/basic-day?lat=${lat}&lon=${lon}&apikey=${apikey}&format=json`);
     if (!response.ok) {
-        throw new Error('Failed to fetch weather data');
+        throw new Error('Failed to fetch weather data from Meteoblue');
     }
     return response.json();
 }
@@ -91,9 +92,9 @@ export default function SoilDetailsPage() {
             setWeatherData(weather);
 
             const ph = (soil.properties.phh2o?.M?.sl1?.mean ?? 70) / 10;
-            const temperature = weather.current.temperature_2m ?? 25;
-            const precipitation = weather.current.precipitation ?? 0;
-            const humidity = weather.current.relative_humidity_2m ?? 50;
+            const temperature = weather.data_day.temperature_mean[0] ?? 25;
+            const precipitation = weather.data_day.precipitation_sum[0] ?? 0;
+            const humidity = weather.data_day.relativehumidity_mean[0] ?? 50;
             
             const suggestionResult = await cultivationAdvisorAction({ ph, temperature, precipitation, humidity });
 
@@ -164,9 +165,9 @@ export default function SoilDetailsPage() {
           const ph = (soilData.properties.phh2o?.M?.sl1?.mean ?? 70) / 10;
           const organicCarbon = (soilData.properties.ocd?.M?.sl1?.mean ?? 0) / 10;
           const nitrogen = (soilData.properties.nitrogen?.M?.sl1?.mean ?? 0) / 100;
-          const temperature = weatherData.current.temperature_2m;
-          const precipitation = weatherData.current.precipitation;
-          const humidity = weatherData.current.relative_humidity_2m;
+          const temperature = weatherData.data_day.temperature_mean[0];
+          const precipitation = weatherData.data_day.precipitation_sum[0];
+          const humidity = weatherData.data_day.relativehumidity_mean[0];
 
           const DataPoint = ({ icon, label, value, unit }: { icon: React.ReactNode, label: string, value: string | number, unit?: string }) => (
             <div className="flex items-center gap-4 p-4 bg-muted/50 rounded-lg">
@@ -266,7 +267,7 @@ export default function SoilDetailsPage() {
 
   return (
     <div className="flex min-h-full w-full flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-4xl animate-in fade-in-50 duration-700 my-8">
+        <Card className="w-full max-w-4xl animate-in fade-in-50 duration-700">
             {renderContent()}
         </Card>
     </div>
