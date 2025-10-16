@@ -192,7 +192,7 @@ export default function SoilDetailsPage() {
           return (
             <div className="w-full">
               <CardHeader>
-                <CardTitle className="font-headline text-3xl">Cultivation Report</CardTitle>
+                <CardTitle className="font-headline text-3xl">Smart Crops Suggestions</CardTitle>
                 <CardDescription>
                   Analysis for your location: {location?.lat.toFixed(3)}, {location?.lon.toFixed(3)}
                 </CardDescription>
@@ -253,7 +253,7 @@ export default function SoilDetailsPage() {
         return (
             <div className="text-center p-8 min-h-[400px] flex flex-col justify-center items-center">
                 <CardHeader>
-                    <CardTitle className="font-headline text-3xl">Smart Cultivation Advisor</CardTitle>
+                    <CardTitle className="font-headline text-3xl">Smart Crops Suggestions</CardTitle>
                     <CardDescription>Get crop suggestions based on your soil and weather data</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -275,5 +275,3 @@ export default function SoilDetailsPage() {
     </div>
   );
 }
-
-    

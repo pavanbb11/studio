@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { History, Trash2, Wind, X, ShieldCheck, Bug, Users, PanelLeft, Mountain } from "lucide-react";
+import { History, Trash2, Wind, X, ShieldCheck, Bug, Users, PanelLeft, Mountain, Sprout } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,8 +44,8 @@ export function HistorySidebar() {
           <div className="border-b">
               <Link href="/soil-details" passHref>
                 <Button variant="ghost" className="w-full justify-start py-6 text-base font-semibold" onClick={handleClose}>
-                  <Mountain className="mr-2 h-5 w-5" />
-                  Soil Details
+                  <Sprout className="mr-2 h-5 w-5" />
+                  Smart Crops Suggestions
                 </Button>
               </Link>
           </div>
