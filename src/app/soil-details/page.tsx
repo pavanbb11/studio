@@ -2,11 +2,14 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { LoaderCircle, MapPin, Sparkles, Sun, CloudRain, Droplets, FlaskConical, Thermometer, Leaf, Wind } from 'lucide-react';
+import Link from 'next/link';
+import { LoaderCircle, MapPin, Sparkles, Sun, CloudRain, Droplets, FlaskConical, Thermometer, Leaf, Wind, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { useAuth } from '@/hooks/use-auth';
+import { useRouter } from 'next/navigation';
 
 type SoilData = {
   properties: {
@@ -95,6 +98,14 @@ export default function SoilDetailsPage() {
   const [suggestions, setSuggestions] = useState<CropSuggestion | null>(null);
   const [location, setLocation] = useState<{lat: number, lon: number} | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { user, isLoaded } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoaded && !user) {
+      router.replace('/login');
+    }
+  }, [user, isLoaded, router]);
   
   const getCultivationData = () => {
     setStatus('fetching-location');
@@ -159,6 +170,15 @@ export default function SoilDetailsPage() {
   );
 
   const renderContent = () => {
+    if (!isLoaded || !user) {
+      return (
+        <div className="flex flex-col items-center justify-center min-h-[60vh]">
+          <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
+          <p className="mt-4 text-muted-foreground">Loading...</p>
+        </div>
+      )
+    }
+
     switch (status) {
       case 'fetching-location':
         return renderLoadingState("Getting your location...", "Please wait while we access your device's coordinates.");
@@ -244,10 +264,16 @@ export default function SoilDetailsPage() {
 
                 <Separator />
 
-                <div className="text-center">
+                <div className="text-center flex justify-center gap-4">
                     <Button variant="outline" onClick={getCultivationData} size="lg">
                         Refresh Data
                     </Button>
+                     <Link href="/" passHref>
+                        <Button size="lg">
+                            <Home className="mr-2 h-5 w-5" />
+                            Go to Home
+                        </Button>
+                    </Link>
                 </div>
               </CardContent>
             </div>
@@ -275,7 +301,7 @@ export default function SoilDetailsPage() {
 
   return (
     <div className="container mx-auto p-4 sm:p-8 flex items-center justify-center min-h-full">
-        <Card className="max-w-4xl w-full mx-auto animate-in fade-in-50 duration-700">
+        <Card className="max-w-4xl w-full mx-auto my-8 animate-in fade-in-50 duration-700">
             {renderContent()}
         </Card>
     </div>
