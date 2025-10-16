@@ -1,3 +1,4 @@
+
 /**
  * @fileOverview Provides crop suggestions based on soil and weather data.
  *
@@ -11,7 +12,6 @@ import {z} from 'genkit';
 
 export const CultivationAdvisorInputSchema = z.object({
   ph: z.number().describe('The pH level of the soil.'),
-  organicCarbon: z.number().describe('The organic carbon content of the soil in g/kg.'),
   temperature: z.number().describe('The current temperature in Celsius.'),
   precipitation: z.number().describe('The current precipitation in mm.'),
   humidity: z.number().describe('The current relative humidity as a percentage.'),
@@ -36,17 +36,7 @@ const cultivationAdvisorPrompt = ai.definePrompt({
   name: 'cultivationAdvisorPrompt',
   input: {schema: CultivationAdvisorInputSchema},
   output: {schema: CultivationAdvisorOutputSchema},
-  prompt: `You are an expert agronomist. Based on the provided environmental data, suggest up to 3 suitable crops.
-
-  Environmental Data:
-  - Soil pH: {{ph}}
-  - Soil Organic Carbon: {{organicCarbon}} g/kg
-  - Temperature: {{temperature}}°C
-  - Relative Humidity: {{humidity}}%
-  - Precipitation: {{precipitation}}mm
-
-  Provide the common name of each crop with a relevant emoji, and a concise reason for your recommendation.
-  `,
+  prompt: `You are an agriculture advisor. Given the soil pH = {{ph}}, temperature = {{temperature}}°C, humidity = {{humidity}}%, rainfall = {{precipitation}} mm, suggest 3 best crops to grow now. Explain your reasoning briefly.`,
 });
 
 const cultivationAdvisorFlow = ai.defineFlow(
