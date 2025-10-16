@@ -7,6 +7,7 @@ import { diagnosePlant, type DiagnosePlantInput, type DiagnosePlantOutput } from
 import { suggestCrops, type SuggestCropsInput, type SuggestCropsOutput } from '@/ai/flows/suggest-crops';
 import { cultivationAdvisor, type CultivationAdvisorInput, type CultivationAdvisorOutput } from '@/ai/flows/cultivation-advisor';
 import { suggestCropsWithWeather, type SuggestCropsWithWeatherInput, type SuggestCropsWithWeatherOutput } from '@/ai/flows/suggest-crops-with-weather';
+import { askDrFarmer, type DrFarmerInput, type DrFarmerOutput } from '@/ai/flows/dr-farmer-flow';
 
 
 export async function identifyPlantAction(
@@ -98,6 +99,19 @@ export async function suggestCropsWithWeatherAction(
   } catch (e) {
     console.error('Suggest Crops with Weather Error:', e);
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred while suggesting crops with weather.';
+    return { success: false, error: errorMessage };
+  }
+}
+
+export async function askDrFarmerAction(
+  input: DrFarmerInput
+): Promise<{ success: true; data: DrFarmerOutput } | { success: false; error: string }> {
+  try {
+    const result = await askDrFarmer(input);
+    return { success: true, data: result };
+  } catch (e) {
+    console.error('Dr. Farmer Error:', e);
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred while asking Dr. Farmer.';
     return { success: false, error: errorMessage };
   }
 }

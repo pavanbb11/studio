@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { History, Trash2, Wind, X, ShieldCheck, Bug, Users, PanelLeft, Mountain, Sprout } from "lucide-react";
+import { History, Trash2, Wind, X, ShieldCheck, Bug, Users, PanelLeft, Mountain, Sprout, MessageSquare } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,10 +49,18 @@ export function HistorySidebar() {
                 </Button>
               </Link>
           </div>
+          <div className="border-b">
+              <Link href="/dr-farmer" passHref>
+                <Button variant="ghost" className="w-full justify-start py-6 text-base font-semibold" onClick={handleClose}>
+                  <MessageSquare className="mr-2 h-5 w-5" />
+                  Dr. Farmer
+                </Button>
+              </Link>
+          </div>
 
           <div className="flex-grow" />
 
-          <Accordion type="multiple" className="w-full">
+          <Accordion type="single" collapsible className="w-full">
             <AccordionItem value="history" className="border-b-0">
               <AccordionTrigger className="py-4 hover:no-underline flex-shrink-0">
                 <div className="flex items-center text-base font-semibold">
