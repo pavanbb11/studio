@@ -50,17 +50,37 @@ export function HistorySidebar() {
               </Link>
           </div>
 
-          <Accordion type="multiple" defaultValue={['history']} className="w-full flex-grow flex flex-col">
-            <AccordionItem value="history" className="border-b-0 flex-grow flex flex-col">
+          <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value="developers" className="border-b-0">
+              <AccordionTrigger className="py-4 hover:no-underline">
+                <div className="flex items-center text-base font-semibold">
+                  <Users className="mr-2 h-5 w-5" />
+                  Developers
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-2 px-2 py-2 text-sm text-foreground">
+                  <p>Pavan AV</p>
+                  <p>Ranjit R</p>
+                  <p>Manoj S</p>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+
+          <div className="flex-grow" />
+
+          <Accordion type="multiple" defaultValue={['history']} className="w-full">
+            <AccordionItem value="history" className="border-b-0">
               <AccordionTrigger className="py-4 hover:no-underline flex-shrink-0">
                 <div className="flex items-center text-base font-semibold">
                   <History className="mr-2 h-5 w-5" />
                   History
                 </div>
               </AccordionTrigger>
-              <AccordionContent className="flex-grow overflow-hidden">
+              <AccordionContent>
                 {history.length > 0 ? (
-                  <ScrollArea className="h-full pr-2">
+                  <ScrollArea className="h-[30vh] pr-2">
                     <div className="grid gap-4 py-2">
                       {history.map((item) => (
                         <div key={item.id} className="flex items-start gap-4 cursor-pointer hover:bg-muted/50 p-2 rounded-md" onClick={handleClose}>
@@ -102,24 +122,6 @@ export function HistorySidebar() {
               </AccordionContent>
             </AccordionItem>
           </Accordion>
-
-          <Accordion type="single" collapsible className="w-full">
-            <AccordionItem value="developers" className="border-b-0">
-              <AccordionTrigger className="py-4 hover:no-underline">
-                <div className="flex items-center text-base font-semibold">
-                  <Users className="mr-2 h-5 w-5" />
-                  Developers
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-2 px-2 py-2 text-sm text-foreground">
-                  <p>Pavan AV</p>
-                  <p>Ranjit R</p>
-                  <p>Manoj S</p>
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-        </Accordion>
       </div>
 
       <div className="mt-auto p-4 border-t">
