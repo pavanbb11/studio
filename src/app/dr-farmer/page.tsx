@@ -24,7 +24,7 @@ export default function DrFarmerPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const scrollAreaViewportRef = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isLoaded && !user) {
@@ -33,8 +33,10 @@ export default function DrFarmerPage() {
   }, [user, isLoaded, router]);
 
   useEffect(() => {
-    if (scrollAreaViewportRef.current) {
-      scrollAreaViewportRef.current.scrollTop = scrollAreaViewportRef.current.scrollHeight;
+    if (scrollAreaRef.current) {
+        setTimeout(() => {
+            scrollAreaRef.current!.scrollTop = scrollAreaRef.current!.scrollHeight;
+        }, 100);
     }
   }, [messages, isLoading]);
 
@@ -73,32 +75,36 @@ export default function DrFarmerPage() {
     }
 
   return (
-    <div className="flex flex-col h-full w-full">
-        <header className="border-b p-4 flex-shrink-0">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-7 w-7 text-primary" />
+    <div className="flex flex-col h-screen w-full bg-muted/20">
+        <header className="border-b p-4 flex-shrink-0 bg-background shadow-sm">
+          <div className="flex items-center gap-3 max-w-4xl mx-auto">
+            <Avatar className="w-10 h-10 border-2 border-primary">
+                <AvatarFallback className="bg-primary/10 text-primary">
+                    <Sparkles className="w-5 h-5" />
+                </AvatarFallback>
+            </Avatar>
             <div>
-              <CardTitle className="font-headline text-2xl">Dr. Farmer</CardTitle>
-              <CardDescription className="text-sm">Your AI farming assistant</CardDescription>
+              <h1 className="font-headline text-2xl font-bold text-primary">Dr. Farmer</h1>
+              <p className="text-sm text-muted-foreground">Your AI farming assistant</p>
             </div>
           </div>
         </header>
 
-        <main className="flex-grow overflow-y-auto">
+        <main className="flex-1 overflow-y-auto">
             <ScrollArea className="h-full">
-                <div className="p-6 space-y-6" ref={scrollAreaViewportRef}>
+                <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto" ref={scrollAreaRef}>
                     {messages.length === 0 && !isLoading && (
-                        <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground pt-16">
-                            <MessageSquare className="h-12 w-12 mx-auto mb-4 text-primary/50" />
-                            <p className="font-semibold text-lg">Welcome to Dr. Farmer!</p>
-                            <p className="text-sm">Ask me anything about cultivation, plant diseases, soil health, and more.</p>
+                        <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground pt-24">
+                            <MessageSquare className="h-16 w-16 mx-auto mb-4 text-primary/30" />
+                            <p className="font-semibold text-xl text-foreground">Welcome to Dr. Farmer!</p>
+                            <p className="text-md">Ask me anything about cultivation, plant diseases, soil health, and more.</p>
                         </div>
                     )}
                     {messages.map((message, index) => (
                     <div
                         key={index}
                         className={cn(
-                        'flex items-start gap-3 w-full max-w-2xl mx-auto',
+                        'flex items-end gap-3 w-full',
                         message.sender === 'user' ? 'justify-end' : 'justify-start'
                         )}
                     >
@@ -111,17 +117,17 @@ export default function DrFarmerPage() {
                         )}
                         <div
                         className={cn(
-                            'max-w-xl rounded-xl px-4 py-3 shadow-md',
+                            'max-w-xl rounded-xl px-4 py-3 shadow-sm',
                             message.sender === 'user'
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted text-foreground'
+                            ? 'bg-primary text-primary-foreground rounded-br-none'
+                            : 'bg-background text-foreground rounded-bl-none'
                         )}
                         >
-                        <p className="text-sm leading-relaxed">{message.text}</p>
+                        <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.text}</p>
                         </div>
                         {message.sender === 'user' && (
                         <Avatar className="w-9 h-9">
-                                <AvatarFallback className="bg-muted-foreground/10 text-muted-foreground">
+                                <AvatarFallback className="bg-muted-foreground/20 text-muted-foreground">
                                 <User className="w-5 h-5" />
                                 </AvatarFallback>
                         </Avatar>
@@ -129,13 +135,13 @@ export default function DrFarmerPage() {
                     </div>
                     ))}
                     {isLoading && (
-                        <div className="flex items-start gap-3 justify-start w-full max-w-2xl mx-auto">
+                        <div className="flex items-end gap-3 justify-start w-full">
                             <Avatar className="w-9 h-9 border-2 border-primary/50">
                                     <AvatarFallback className="bg-primary/10 text-primary">
                                     <Sparkles className="w-5 h-5" />
                                 </AvatarFallback>
                             </Avatar>
-                            <div className="max-w-md rounded-xl px-4 py-3 bg-muted text-foreground shadow-md">
+                            <div className="max-w-md rounded-xl px-4 py-3 bg-background text-foreground shadow-sm rounded-bl-none">
                                 <LoaderCircle className="w-5 h-5 animate-spin text-primary" />
                             </div>
                         </div>
@@ -144,25 +150,28 @@ export default function DrFarmerPage() {
             </ScrollArea>
         </main>
 
-        <footer className="p-4 border-t bg-muted/50 flex-shrink-0">
-            <form onSubmit={handleSubmit} className="flex items-center gap-3 max-w-2xl mx-auto w-full">
-            <Textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Type your question for Dr. Farmer..."
-                className="flex-grow resize-none rounded-full"
-                rows={1}
-                onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        handleSubmit(e as unknown as React.FormEvent);
-                    }
-                }}
-            />
-            <Button type="submit" disabled={isLoading || !input.trim()} size="icon" className="rounded-full flex-shrink-0">
-                <Send className="h-5 w-5" />
-            </Button>
-            </form>
+        <footer className="p-4 border-t bg-background">
+            <div className="max-w-4xl mx-auto w-full">
+                <form onSubmit={handleSubmit} className="flex items-center gap-3">
+                <Textarea
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder="Ask Dr. Farmer a question..."
+                    className="flex-grow resize-none rounded-full bg-muted border-muted-foreground/20 focus-visible:ring-primary/50"
+                    rows={1}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSubmit(e as unknown as React.FormEvent);
+                        }
+                    }}
+                />
+                <Button type="submit" disabled={isLoading || !input.trim()} size="icon" className="rounded-full flex-shrink-0">
+                    <Send className="h-5 w-5" />
+                </Button>
+                </form>
+                <p className="text-xs text-muted-foreground text-center pt-2">Dr. Farmer can make mistakes. Consider checking important information.</p>
+            </div>
         </footer>
     </div>
   );
