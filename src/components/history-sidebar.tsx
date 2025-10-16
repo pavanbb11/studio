@@ -50,27 +50,9 @@ export function HistorySidebar() {
               </Link>
           </div>
 
-          <Accordion type="single" collapsible className="w-full">
-            <AccordionItem value="developers" className="border-b-0">
-              <AccordionTrigger className="py-4 hover:no-underline">
-                <div className="flex items-center text-base font-semibold">
-                  <Users className="mr-2 h-5 w-5" />
-                  Developers
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-2 px-2 py-2 text-sm text-foreground">
-                  <p>Pavan AV</p>
-                  <p>Ranjit R</p>
-                  <p>Manoj S</p>
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-
           <div className="flex-grow" />
 
-          <Accordion type="multiple" defaultValue={['history']} className="w-full">
+          <Accordion type="multiple" className="w-full">
             <AccordionItem value="history" className="border-b-0">
               <AccordionTrigger className="py-4 hover:no-underline flex-shrink-0">
                 <div className="flex items-center text-base font-semibold">
@@ -119,6 +101,21 @@ export function HistorySidebar() {
                     </p>
                   </div>
                 )}
+              </AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="developers" className="border-b-0">
+              <AccordionTrigger className="py-4 hover:no-underline">
+                <div className="flex items-center text-base font-semibold">
+                  <Users className="mr-2 h-5 w-5" />
+                  Developers
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-2 px-2 py-2 text-sm text-foreground">
+                  <p>Pavan AV</p>
+                  <p>Ranjit R</p>
+                  <p>Manoj S</p>
+                </div>
               </AccordionContent>
             </AccordionItem>
           </Accordion>
