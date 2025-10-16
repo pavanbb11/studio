@@ -180,7 +180,7 @@ export default function SoilDetailsPage() {
                 <text x="50" y="90" textAnchor="middle" fontSize="5" fill="hsl(var(--muted-foreground))">Sand %</text>
                 <text x="3" y="5" textAnchor="start" transform="rotate(-60 5 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Clay %</text>
                 <text x="97" y="5" textAnchor="end" transform="rotate(60 95 10)" fontSize="5" fill="hsl(var(--muted-foreground))">Silt %</text>
-                <circle cx={x} cy={y} r="2" fill="hsl(var(--primary))" />
+                {total > 0 && <circle cx={x} cy={y} r="2" fill="hsl(var(--primary))" />}
             </svg>
         </div>
     );
@@ -255,17 +255,17 @@ export default function SoilDetailsPage() {
                             <CardTitle className='text-xl text-primary flex items-center'><Sun className="mr-2 h-5 w-5 text-amber-500" /> Current Weather</CardTitle>
                         </CardHeader>
                         <CardContent className='grid grid-cols-3 gap-2 text-center'>
-                             <div>
+                             <div className="space-y-1">
                                 <Thermometer className='mx-auto h-6 w-6 mb-1 text-red-500' />
                                 <p className='font-bold text-lg'>{temperature.toFixed(1)}°C</p>
                                 <p className='text-sm text-muted-foreground'>Temperature</p>
                             </div>
-                            <div>
+                            <div className="space-y-1">
                                 <Droplets className='mx-auto h-6 w-6 mb-1 text-blue-500' />
                                 <p className='font-bold text-lg'>{humidity.toFixed(0)}%</p>
                                 <p className='text-sm text-muted-foreground'>Humidity</p>
                             </div>
-                            <div>
+                            <div className="space-y-1">
                                 <CloudRain className='mx-auto h-6 w-6 mb-1 text-gray-500' />
                                 <p className='font-bold text-lg'>{precipitation.toFixed(1)} mm</p>
                                 <p className='text-sm text-muted-foreground'>Rainfall</p>
@@ -309,7 +309,7 @@ export default function SoilDetailsPage() {
                             <CardTitle className="text-xl text-primary flex items-center">
                                 <Sparkles className="h-5 w-5 mr-2" />
                                 Recommended Crops
-                            </GCardTitle>
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
                             {suggestions.crops.map((crop, index) => (
@@ -351,3 +351,5 @@ export default function SoilDetailsPage() {
     </div>
   );
 }
+
+    
